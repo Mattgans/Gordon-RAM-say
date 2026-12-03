@@ -1,0 +1,10 @@
+{
+  "duration_seconds": 24,
+  "events": [
+    {"kind": "action", "action_id": "fry", "label": "Fry the egg", "start_seconds": 5, "end_seconds": 22},
+    {"kind": "ingredient", "label": "egg", "start_seconds": 0, "end_seconds": 24},
+    {"kind": "ingredient", "label": "butter", "start_seconds": 1, "end_seconds": 7},
+    {"kind": "quantity", "ingredient": "egg", "label": "1", "source": "ocr", "start_seconds": 0, "end_seconds": 3},
+    {"kind": "cook_time", "label": "2 minutes", "source": "asr", "start_seconds": 19, "end_seconds": 22}
+  ]
+}

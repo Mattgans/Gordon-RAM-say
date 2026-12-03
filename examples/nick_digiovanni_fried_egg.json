@@ -1,0 +1,12 @@
+{
+  "duration_seconds": 49.9,
+  "events": [
+    {"kind": "ingredient", "label": "oil", "start_seconds": 3.33, "end_seconds": 3.33},
+    {"kind": "action", "action_id": "heat_oil", "label": "Add oil to the pan and heat until it shimmers", "start_seconds": 3, "end_seconds": 13},
+    {"kind": "ingredient", "label": "egg", "start_seconds": 13.3, "end_seconds": 13.3},
+    {"kind": "action", "action_id": "fry", "label": "Crack the egg into the pan and fry until the edges are brown and crispy", "start_seconds": 13, "end_seconds": 34},
+    {"kind": "action", "action_id": "flip", "label": "Flip the egg and cook the second side", "start_seconds": 35, "end_seconds": 44},
+    {"kind": "cook_time", "label": "about 30 seconds to 1 minute", "source": "ocr", "start_seconds": 43.23, "end_seconds": 43.23},
+    {"kind": "action", "action_id": "plate", "label": "Lift the egg out of the pan and plate it", "start_seconds": 45, "end_seconds": 47}
+  ]
+}

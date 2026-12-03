@@ -1,0 +1,12 @@
+{
+  "duration_seconds": 42.666666666666664,
+  "events": [
+    {"kind": "ingredient", "label": "butter", "start_seconds": 12.8, "end_seconds": 12.8},
+    {"kind": "action", "action_id": "melt_butter", "label": "Melt butter in the pan", "start_seconds": 12, "end_seconds": 13},
+    {"kind": "ingredient", "label": "egg", "start_seconds": 13.47, "end_seconds": 13.47},
+    {"kind": "action", "action_id": "crack", "label": "Crack the egg into the pan", "start_seconds": 13.4, "end_seconds": 14.4},
+    {"kind": "action", "action_id": "fry", "label": "Fry the egg until the white sets", "start_seconds": 18, "end_seconds": 37.3},
+    {"kind": "action", "action_id": "baste", "label": "Spoon melted butter over the egg", "start_seconds": 33, "end_seconds": 37.3},
+    {"kind": "action", "action_id": "plate", "label": "Slide the egg onto a plate", "start_seconds": 37.5, "end_seconds": 39}
+  ]
+}

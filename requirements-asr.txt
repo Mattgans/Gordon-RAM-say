@@ -1,0 +1,4 @@
+-r requirements-video.txt
+faster-whisper
+# Faster Whisper 1.2.1 passes an av.open argument removed in PyAV 19.
+av<19
