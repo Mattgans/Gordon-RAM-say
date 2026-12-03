@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .captions import caption_events
 from .video import sampled_video
-from .visual import frying_spans, looks_like_egg_in_pan
+from .visual import ShotDetector, frying_spans, looks_like_egg_in_pan
 
 
 def _event_key(event):
@@ -19,13 +19,16 @@ def _event_key(event):
 
 
 def extract_evidence(
-    path, interval_seconds, *, reader=None, detector=None, speech=None, visual_fry=False, ingredients=(),
+    path, interval_seconds, *, reader=None, detector=None, speech=None,
+    visual_fry=False, respect_shot_cuts=False, ingredients=(),
 ):
     """Run configured adapters in a single pass over the sampled frames."""
     import cv2
 
     events = []
     frying_observations = []
+    cuts = []
+    shot_detector = ShotDetector() if visual_fry and respect_shot_cuts else None
     latest_by_key = {}
     names = {name.casefold(): name for name in ingredients}
     with sampled_video(path, interval_seconds) as (duration, frames):
@@ -33,6 +36,8 @@ def extract_evidence(
             frames = ()
         for timestamp, image in frames:
             observed = []
+            if shot_detector is not None and shot_detector.observe(image):
+                cuts.append(timestamp)
             if visual_fry and looks_like_egg_in_pan(image):
                 frying_observations.append(timestamp)
             if detector is not None:
@@ -69,7 +74,8 @@ def extract_evidence(
             end = min(max(segment.end, start), duration)
             events.extend(caption_events([segment.text], start, ingredients, "asr", end))
 
-    events.extend(frying_spans(frying_observations))
+    minimum_seconds = 4 if shot_detector is not None else 2
+    events.extend(frying_spans(frying_observations, cuts, minimum_seconds=minimum_seconds))
     events.sort(key=lambda event: (event["start_seconds"], event["end_seconds"]))
     return {"duration_seconds": duration, "events": events}
 
@@ -81,6 +87,10 @@ def main():
     parser.add_argument("--gpu", action="store_true", help="Use GPU for EasyOCR")
     parser.add_argument("--asr-model", help="Faster Whisper model name or local path")
     parser.add_argument("--visual-fry", action="store_true", help="Find yolk-side-up frying spans")
+    parser.add_argument(
+        "--respect-shot-cuts", action="store_true",
+        help="Split visual spans at shot cuts and require four seconds of persistence",
+    )
     parser.add_argument("--weights", type=Path, help="Local YOLO ingredient checkpoint")
     parser.add_argument("--ingredient", action="append", default=[], help="Canonical ingredient name")
     parser.add_argument("--interval-seconds", type=float, default=0.5)
@@ -90,6 +100,8 @@ def main():
         parser.error("Choose at least one of --ocr, --weights, --asr-model, or --visual-fry")
     if args.gpu and not args.ocr:
         parser.error("--gpu requires --ocr")
+    if args.respect_shot_cuts and not args.visual_fry:
+        parser.error("--respect-shot-cuts requires --visual-fry")
     if args.weights and (not args.weights.is_file() or not args.ingredient):
         parser.error("YOLO requires an existing checkpoint and at least one --ingredient")
 
@@ -115,7 +127,8 @@ def main():
             )
         evidence = extract_evidence(
             args.video, args.interval_seconds, reader=reader, detector=detector,
-            speech=speech, visual_fry=args.visual_fry, ingredients=args.ingredient,
+            speech=speech, visual_fry=args.visual_fry,
+            respect_shot_cuts=args.respect_shot_cuts, ingredients=args.ingredient,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")

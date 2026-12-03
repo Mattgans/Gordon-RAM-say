@@ -10,6 +10,11 @@ class VisualTimingTests(unittest.TestCase):
         self.assertEqual(len(spans), 1)
         self.assertEqual((spans[0]["start_seconds"], spans[0]["end_seconds"]), (15, 19))
 
+    def test_a_cut_prevents_joining_short_runs_into_a_long_detection(self):
+        observations = [15, 16, 17, 18, 19, 20]
+        self.assertEqual(len(list(frying_spans(observations, minimum_seconds=4))), 1)
+        self.assertEqual(list(frying_spans(observations, cuts=[18], minimum_seconds=4)), [])
+
     def test_localization_counts_visual_overlap_and_excludes_speech_times(self):
         action = {"kind": "action", "label": "Fry the egg", "action_id": "fry"}
         reference = {

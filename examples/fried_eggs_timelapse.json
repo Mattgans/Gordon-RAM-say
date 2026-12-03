@@ -1,0 +1,9 @@
+{
+  "duration_seconds": 30.563866666666666,
+  "events": [
+    {"kind": "ingredient", "label": "egg", "start_seconds": 4.8, "end_seconds": 4.8},
+    {"kind": "action", "action_id": "fry", "label": "Fry the eggs yolk-side up", "start_seconds": 4.5, "end_seconds": 19.3},
+    {"kind": "action", "action_id": "turn", "label": "Turn the eggs with a spatula", "start_seconds": 19.3, "end_seconds": 21},
+    {"kind": "action", "action_id": "plate", "label": "Transfer the cooked eggs to a plate", "start_seconds": 26, "end_seconds": 28}
+  ]
+}

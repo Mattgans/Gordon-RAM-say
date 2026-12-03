@@ -1,5 +1,22 @@
 """Color and persistence baseline for an egg frying yolk-side up."""
 
+from bisect import bisect_right
+
+
+class ShotDetector:
+    """Flag large brightness changes between consecutive sampled frames."""
+
+    def __init__(self):
+        self.previous = None
+
+    def observe(self, frame):
+        import cv2
+
+        thumbnail = cv2.resize(frame, (64, 64), interpolation=cv2.INTER_AREA)
+        gray = cv2.cvtColor(thumbnail, cv2.COLOR_BGR2GRAY)
+        previous, self.previous = self.previous, gray
+        return previous is not None and cv2.mean(cv2.absdiff(previous, gray))[0] >= 55
+
 
 def looks_like_egg_in_pan(frame):
     """Check for a yolk surrounded by white and a dark background."""
@@ -28,10 +45,10 @@ def looks_like_egg_in_pan(frame):
     return False
 
 
-def frying_spans(timestamps):
-    """Group positive observations, bridging gaps up to three seconds."""
-    for start, end, count in _observation_groups(timestamps):
-        if count >= 3 and end - start >= 2:
+def frying_spans(timestamps, cuts=(), *, minimum_seconds=2):
+    """Group positive observations within a shot, bridging gaps up to three seconds."""
+    for start, end, count in _observation_groups(timestamps, cuts):
+        if count >= 3 and end - start >= minimum_seconds:
             yield {
                 "kind": "action",
                 "label": "Fry the egg",
@@ -42,16 +59,19 @@ def frying_spans(timestamps):
             }
 
 
-def _observation_groups(timestamps):
+def _observation_groups(timestamps, cuts):
     start = end = None
     count = 0
+    previous_shot = None
     for timestamp in timestamps:
-        if end is None or timestamp - end > 3:
+        shot = bisect_right(cuts, timestamp)
+        if end is None or timestamp - end > 3 or shot != previous_shot:
             if end is not None:
                 yield start, end, count
             start = timestamp
             count = 0
         end = timestamp
         count += 1
+        previous_shot = shot
     if end is not None:
         yield start, end, count

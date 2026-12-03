@@ -1,0 +1,18 @@
+{
+  "duration_seconds": 30.36,
+  "events": [
+    {"kind": "action", "action_id": "heat_pan", "label": "Heat a small non-stick pan over medium heat", "start_seconds": 6, "end_seconds": 8},
+    {"kind": "ingredient", "label": "oil", "start_seconds": 8, "end_seconds": 8},
+    {"kind": "quantity", "ingredient": "oil", "label": "1 tbsp", "source": "ocr", "start_seconds": 9.56, "end_seconds": 9.56},
+    {"kind": "ingredient", "label": "egg", "start_seconds": 12.76, "end_seconds": 12.76},
+    {"kind": "quantity", "ingredient": "egg", "label": "2", "source": "ocr", "start_seconds": 12.76, "end_seconds": 12.76},
+    {"kind": "action", "action_id": "fry", "label": "Fry the egg yolk-side up", "start_seconds": 12.5, "end_seconds": 16.5},
+    {"kind": "cook_time", "label": "2 mins", "source": "ocr", "start_seconds": 15.96, "end_seconds": 15.96},
+    {"kind": "action", "action_id": "flip", "label": "Flip and cook the other side", "start_seconds": 16.5, "end_seconds": 20},
+    {"kind": "action", "action_id": "plate", "label": "Transfer the eggs onto toast", "start_seconds": 20.5, "end_seconds": 23},
+    {"kind": "ingredient", "label": "salt", "start_seconds": 25.52, "end_seconds": 25.52},
+    {"kind": "quantity", "ingredient": "salt", "label": "a pinch", "source": "ocr", "start_seconds": 25.52, "end_seconds": 25.52},
+    {"kind": "ingredient", "label": "black pepper", "start_seconds": 25.52, "end_seconds": 25.52},
+    {"kind": "action", "action_id": "season", "label": "Season with salt and black pepper", "start_seconds": 25, "end_seconds": 28}
+  ]
+}
