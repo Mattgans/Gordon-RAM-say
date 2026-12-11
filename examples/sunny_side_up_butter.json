@@ -1,0 +1,31 @@
+{
+  "duration_seconds": 10.033,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "crack",
+      "label": "Crack the egg",
+      "start_seconds": 2,
+      "end_seconds": 3.5
+    },
+    {
+      "kind": "ingredient",
+      "label": "egg",
+      "start_seconds": 3,
+      "end_seconds": 3
+    },
+    {
+      "kind": "ingredient",
+      "label": "butter",
+      "start_seconds": 4,
+      "end_seconds": 4
+    },
+    {
+      "kind": "action",
+      "action_id": "fry",
+      "label": "Fry the egg yolk-side up",
+      "start_seconds": 5.5,
+      "end_seconds": 10.033
+    }
+  ]
+}

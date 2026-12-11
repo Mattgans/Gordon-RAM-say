@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipe Library · Gordon RAMsay</title>
+  <style>
+    :root { color-scheme: light; --paper: #f5f7ed; --ink: #282c21; --muted: #5d604e; --line: #cfd5bf; --accent: #a13b26; --green: #292f21; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+    [hidden] { display: none !important; }
+    ::selection { background: #f5ce68; color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    header { background: var(--green); color: var(--paper); padding: 1.3rem max(1.25rem, calc((100% - 78rem)/2)); }
+    header strong { font-family: Georgia, serif; font-size: 1.35rem; }
+    main { width: min(78rem, 100% - 2.5rem); margin: 0 auto; padding: 2.6rem 0 4rem; }
+    h1, h2, h3 { font-family: Georgia, serif; font-weight: normal; line-height: 1.07; text-wrap: balance; margin: 0; }
+    h1 { font-size: clamp(2.9rem, 7vw, 5.25rem); letter-spacing: -.04em; }
+    h2 { font-size: clamp(2rem, 4.5vw, 3.35rem); letter-spacing: -.03em; }
+    h3 { font-size: 1.55rem; }
+    .intro { color: var(--muted); margin: .8rem 0 2.25rem; }
+    .gallery { display: grid; grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 4rem); border-top: 1px solid var(--line); padding-top: 1.5rem; }
+    label { display: block; font-weight: 700; margin-bottom: .5rem; }
+    input, button { font: inherit; color: inherit; }
+    input { width: 100%; padding: .55rem .75rem; border: 1px solid #908976; border-radius: .3rem; background: #fffaf0; }
+    #recipes { list-style: none; padding: 0; margin: .8rem 0 0; max-height: 34rem; overflow: auto; }
+    #recipes button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: .62rem .7rem; cursor: pointer; }
+    #recipes button:hover, #recipes button[aria-current="true"] { background: #f5e2b1; }
+    #recipes button[aria-current="true"] { font-weight: 700; }
+    #recipes button:focus-visible { outline-offset: -3px; }
+    .meta, .hint, time { color: var(--muted); font-size: .9rem; }
+    .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, .88fr); gap: 1.8rem; align-items: start; margin-top: 1.4rem; }
+    section + section { margin-top: 1.65rem; }
+    ul, ol { padding-inline-start: 1.35rem; }
+    #steps { margin-top: .65rem; }
+    #steps li { border-bottom: 1px solid var(--line); padding: .46rem 0; }
+    #steps li::marker { color: var(--accent); font-weight: 700; }
+    .seek { padding: 0; border: 0; background: transparent; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+    time { display: block; font-variant-numeric: tabular-nums; }
+    figure { margin: 0; }
+    video { display: block; width: 100%; aspect-ratio: 4 / 5; background: var(--green); border-radius: .75rem; }
+    figcaption { margin-top: .6rem; }
+    @media (max-width: 850px) { .detail { grid-template-columns: 1fr; } video { max-width: 23rem; } }
+    @media (max-width: 600px) { .gallery { grid-template-columns: 1fr; } #recipes { max-height: 12rem; } }
+  </style>
+</head>
+<body>
+  <header><strong>Gordon RAMsay</strong></header>
+  <main>
+    <h1>Recipe Library</h1>
+    <p class="intro">Explore the ingredients and steps recorded in short cooking clips.</p>
+    <noscript><p>Open this page in a web browser with JavaScript enabled.</p></noscript>
+    <p id="setup" hidden>Run <code>python -m gordon_ramsay.gallery</code>, then open <code>runs/recipe-gallery.html</code> in your browser.</p>
+    <div class="gallery">
+      <nav aria-label="Recipes">
+        <label for="search">Find a recipe</label>
+        <input id="search" type="search" placeholder="Search by title or ingredient">
+        <ul id="recipes"></ul>
+        <p id="empty" role="status" hidden>No recipes match your search.</p>
+      </nav>
+      <article id="recipe" aria-labelledby="title" hidden>
+        <h2 id="title" tabindex="-1"></h2>
+        <p class="meta" id="duration"></p>
+        <div class="detail">
+          <div>
+            <section><h3>Ingredients</h3><ul id="ingredients"></ul><p class="hint" id="no-ingredients" hidden>No ingredients recorded.</p></section>
+            <section><h3>Steps</h3><ol id="steps"></ol><p class="hint" id="no-steps" hidden>No cooking steps recorded.</p></section>
+            <section id="measurements" hidden><h3>Recorded measurements</h3><ul id="values"></ul></section>
+          </div>
+          <figure>
+            <video id="clip" controls playsinline preload="metadata" aria-label="Source cooking clip"></video>
+            <p class="hint" id="no-clip" hidden>Source clip unavailable.</p>
+            <figcaption class="hint" id="notes"></figcaption>
+          </figure>
+        </div>
+      </article>
+    </div>
+  </main>
+  <script>
+    const recipes = /* RECIPE_DATA */ [];
+    const byId = id => document.getElementById(id);
+    const search = byId("search");
+    const clip = byId("clip");
+    const duration = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+    const measurementLabels = { cook_time: "Cook time", temperature: "Temperature" };
+    let selected = recipes.find(recipe => recipe.id === "the_perfect_fried_egg") ?? recipes[0];
+
+    function item(text) {
+      const element = document.createElement("li");
+      if (text) element.textContent = text;
+      return element;
+    }
+
+    function showRecipe(recipe) {
+      byId("recipe").hidden = !recipe;
+      if (!recipe) {
+        clip.pause();
+        return;
+      }
+      byId("title").textContent = recipe.title;
+      byId("duration").textContent = `${duration.format(recipe.duration)} s source clip`;
+      byId("notes").textContent = recipe.notes ?? "";
+      byId("ingredients").replaceChildren(...recipe.ingredients.map(ingredient =>
+        item(ingredient.quantity ? `${ingredient.name} · ${ingredient.quantity}` : ingredient.name)
+      ));
+      byId("no-ingredients").hidden = recipe.ingredients.length > 0;
+      byId("no-steps").hidden = recipe.steps.length > 0;
+      clip.pause();
+      clip.hidden = !recipe.video;
+      byId("no-clip").hidden = Boolean(recipe.video);
+      if (recipe.video) clip.src = recipe.video;
+      else clip.removeAttribute("src");
+      clip.load();
+      byId("steps").replaceChildren(...recipe.steps.map(step => {
+        const row = item();
+        const label = document.createElement(recipe.video ? "button" : "span");
+        label.textContent = step.action;
+        if (recipe.video) {
+          label.type = "button";
+          label.className = "seek";
+          label.addEventListener("click", () => {
+            clip.currentTime = step.start_seconds;
+            clip.play().catch(() => {});
+          });
+        }
+        const range = document.createElement("time");
+        const start = duration.format(step.start_seconds);
+        const end = duration.format(step.end_seconds);
+        range.textContent = start === end ? `${start} s` : `${start}–${end} s`;
+        row.append(label, range);
+        return row;
+      }));
+      const values = recipe.text_evidence.map(value =>
+        item(`${value.ingredient ?? measurementLabels[value.kind]} · ${value.text}`)
+      );
+      byId("values").replaceChildren(...values);
+      byId("measurements").hidden = values.length === 0;
+    }
+
+    function update() {
+      const query = search.value.trim().toLowerCase();
+      const matches = recipes.filter(recipe =>
+        [recipe.title, ...recipe.ingredients.map(ingredient => ingredient.name)]
+          .some(text => text.toLowerCase().includes(query))
+      );
+      if (!matches.includes(selected)) selected = matches[0];
+      byId("empty").hidden = matches.length > 0;
+      byId("recipes").replaceChildren(...matches.map(recipe => {
+        const row = item();
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = recipe.title;
+        if (selected === recipe) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => {
+          byId("recipes").querySelector("[aria-current]")?.removeAttribute("aria-current");
+          button.setAttribute("aria-current", "true");
+          selected = recipe;
+          showRecipe(recipe);
+          byId("title").focus();
+        });
+        row.append(button);
+        return row;
+      }));
+      showRecipe(selected);
+    }
+
+    clip.addEventListener("error", () => {
+      if (clip.hasAttribute("src")) byId("no-clip").hidden = false;
+    });
+    search.addEventListener("input", update);
+    if (recipes.length) update();
+    else {
+      byId("setup").hidden = false;
+      search.disabled = true;
+    }
+  </script>
+</body>
+</html>

@@ -1,10 +1,16 @@
 import unittest
 
 from gordon_ramsay.evaluate import evaluate
-from gordon_ramsay.visual import frying_spans
+from gordon_ramsay.visual import frying_spans, temporal_frying_spans
 
 
 class VisualTimingTests(unittest.TestCase):
+    def test_temporal_spans_extend_near_clear_detections_only(self):
+        candidates = list(range(10))
+        self.assertEqual(list(temporal_frying_spans(candidates, [5])), [])
+        span, = temporal_frying_spans(candidates, [5, 6])
+        self.assertEqual((span["start_seconds"], span["end_seconds"]), (3, 8))
+
     def test_observations_bridge_short_gaps_and_drop_isolated_detections(self):
         spans = list(frying_spans([0, 15, 16, 19, 30]))
         self.assertEqual(len(spans), 1)

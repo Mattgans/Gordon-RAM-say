@@ -1,0 +1,39 @@
+{
+  "duration_seconds": 14.933,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "crack",
+      "label": "Crack the egg",
+      "start_seconds": 4,
+      "end_seconds": 5
+    },
+    {
+      "kind": "ingredient",
+      "label": "egg",
+      "start_seconds": 5,
+      "end_seconds": 5
+    },
+    {
+      "kind": "action",
+      "action_id": "fry",
+      "label": "Fry the egg yolk-side up",
+      "start_seconds": 5,
+      "end_seconds": 9.5
+    },
+    {
+      "kind": "action",
+      "action_id": "flip",
+      "label": "Flip the egg and cook the other side",
+      "start_seconds": 9.5,
+      "end_seconds": 12.5
+    },
+    {
+      "kind": "action",
+      "action_id": "plate",
+      "label": "Transfer the egg to a plate",
+      "start_seconds": 12.5,
+      "end_seconds": 13.5
+    }
+  ]
+}

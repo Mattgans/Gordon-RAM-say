@@ -18,7 +18,7 @@ class ShotDetector:
         return previous is not None and cv2.mean(cv2.absdiff(previous, gray))[0] >= 55
 
 
-def looks_like_egg_in_pan(frame):
+def egg_pan_cues(frame):
     """Check for a yolk surrounded by white and a dark background."""
     import cv2
 
@@ -40,23 +40,50 @@ def looks_like_egg_in_pan(frame):
         saturation, brightness = patch[:, :, 1], patch[:, :, 2]
         white_fraction = ((saturation < 100) & (brightness > 155)).mean()
         dark_fraction = (brightness < 80).mean()
-        if 0.10 <= white_fraction <= 0.55 and dark_fraction >= 0.25:
-            return True
-    return False
+        if white_fraction <= 0.55:
+            yield white_fraction, dark_fraction, (brightness < 110).mean()
+
+
+def looks_like_egg_in_pan(frame):
+    """Apply the original color thresholds."""
+    return any(white >= 0.10 and dark >= 0.25 for white, dark, _ in egg_pan_cues(frame))
+
+
+def temporal_frame_evidence(frame):
+    """Return clear and weak visual evidence for temporal grouping."""
+    cues = list(egg_pan_cues(frame))
+    clear = any(white >= 0.10 and dark >= 0.25 for white, dark, _ in cues)
+    weak = clear or any(white >= 0.05 and shaded >= 0.25 for white, _, shaded in cues)
+    return clear, weak
 
 
 def frying_spans(timestamps, cuts=(), *, minimum_seconds=2):
     """Group positive observations within a shot, bridging gaps up to three seconds."""
     for start, end, count in _observation_groups(timestamps, cuts):
         if count >= 3 and end - start >= minimum_seconds:
-            yield {
-                "kind": "action",
-                "label": "Fry the egg",
-                "action_id": "fry",
-                "source": "visual",
-                "start_seconds": start,
-                "end_seconds": end,
-            }
+            yield _frying_event(start, end)
+
+
+def temporal_frying_spans(candidates, anchors):
+    """Use a weaker white cue near a span supported by repeated clear detections."""
+    for start, end, count in _observation_groups(candidates, ()):
+        support = [t for t in anchors if start <= t <= end]
+        if count >= 3 and len(support) >= 2:
+            start = max(start, support[0] - 2)
+            end = min(end, support[-1] + 2)
+            if end - start >= 2:
+                yield _frying_event(start, end)
+
+
+def _frying_event(start, end):
+    return {
+        "kind": "action",
+        "label": "Fry the egg",
+        "action_id": "fry",
+        "source": "visual",
+        "start_seconds": start,
+        "end_seconds": end,
+    }
 
 
 def _observation_groups(timestamps, cuts):

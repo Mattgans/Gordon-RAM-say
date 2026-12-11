@@ -1,4 +1,4 @@
-# Gordon RAMsay
+    # Gordon RAMsay
 
 CS 543 project that converts short cooking videos into structured recipes. The first milestone is a clip under one minute with up to three ingredients and one cooking action, such as frying an egg.
 
@@ -73,6 +73,58 @@ Add `--asr-model base.en --ingredient egg --ingredient oil` to the extraction co
 
 The combined run matched 2 of 4 ordered steps, up from 1 with speech alone. It matched both ingredients from the supplied vocabulary and the cook-time range. Only the visual frying step has a localized action span.
 
+### Temporal frying experiment
+
+Pass `--temporal-fry --interval-seconds 0.5` in place of
+`--visual-fry` to try the temporal variant. It uses weaker yolk and pan
+evidence within two seconds of repeated clear detections. The original
+detector remains the default visual baseline.
+
+Both modes used the same half-second sample interval. The table reports the
+best temporal intersection over union with each reference frying span.
+
+| Split | Clip | Reference (s) | Baseline span (s) and IoU | Temporal span (s) and IoU |
+| --- | --- | --- | --- | --- |
+| Development | Griddle | 6–17.5 | 4–17 (0.82) | 2–17 (0.71) |
+| Development | No oil | 2–9.5 | 2–9.5 (1.00) | 2–9.5 (1.00) |
+| Development | The Trick | 4.5–12 | No detection (0.00) | 0–10.5 (0.50) |
+| Test | Sunny-side-up pour | 7–22.5 | 3–23 (0.78) | 3–23 (0.78) |
+| Test | Over-medium | 5–9.5 | 6.5–12 (0.43) | 4.5–12 (0.60) |
+| Test | Plated ASMR | No frying | No detection | No detection |
+
+The temporal variant improved onset on the over-medium clip, but both methods
+continued 2.5 seconds past the annotated first-side endpoint. The development
+results also show that weak evidence can pull a prediction into preview
+footage. The small test group measures these clips only.
+
+The challenge clips use the same half-second sampling. Each row gives the best
+IoU for a single annotated frying interval.
+
+| Clip | Reference (s) | Baseline IoU | Temporal IoU |
+| --- | --- | --- | --- |
+| Three levels, first egg | 8.5–13 | 0.47 | 0.39 |
+| Three levels, second egg | 28–31 | 0.00 | 0.18 |
+| Three levels, third egg | 41–50.5 | 0.21 | 0.21 |
+| Sunny-side-up with butter | 5.5–10.033 | 0.54 | 0.41 |
+| Breakfast Goals | 0.5–8.667 | 0.24 | 0.37 |
+
+The temporal variant recovered the second demonstration, but its prediction
+ran from 21.5 to 38 seconds. Both modes detected an extra span at 52–56.5 seconds
+after the last annotated interval. On Breakfast Goals, both stopped at 4 seconds
+while frying was still visible at the end of the clip.
+
+## Recipe browser
+
+Run `python -m gordon_ramsay.gallery` from the repository root, then open
+`runs/recipe-gallery.html` in your browser. The page uses the example JSON
+files and links to the local source clips when available. Search by recipe
+title or ingredient and select a cooking step to jump to its timestamp.
+Run the command again after editing the examples.
+
+To serve the page over HTTP, run `python -m http.server 8765 --bind 127.0.0.1`
+from the repository root and open
+[the local recipe gallery](http://127.0.0.1:8765/runs/recipe-gallery.html).
+
 ## Evidence format
 
 Each clip has a `duration_seconds` and an `events` list. All event timestamps are seconds relative to the start of the source clip. Use equal timestamps for a point observation.
@@ -89,9 +141,19 @@ Every event includes `kind`, `label`, `start_seconds`, and `end_seconds`. Measur
 
 ## Next steps
 
+The nine added clips have visual references in `examples/`.
+`examples/fried_egg_video_split.json` maps each MP4 to its reference,
+lists approximate preview spans, and records the development, test, and
+challenge groups. Timing comes from sampled frames.
+
+Use the development clips to choose settings. The test clips cover a
+sunny-side-up demonstration, an over-medium flip, and a plated-only negative
+control. The challenge clips cover multiple demonstrations and clips that end
+before the frying endpoint is visible.
+
 The immediate priority is detecting when frying starts and stops. The current color heuristic can mistake intro footage and a plated egg for active frying.
 
-1. **Eric and Matthew** should collect 4–6 more fried-egg MP4s under 60 seconds and put them in `Short Videos/`. Vary the pan, lighting, and camera angle. Annotate frying intervals, intros, and plating, and reserve some clips for evaluation before tuning.
+1. **Eric and Matthew** should review the new visual references and add explicitly stated measurements where available.
 2. **Matthew** should build a detector that uses several seconds of video at a time. Compare it with the color baseline on the held-out clips. Track false positives and temporal overlap with the annotated frying intervals.
 3. **Eric** should test YOLO weights for egg, oil, and butter, then combine visual ingredient evidence with speech and action evidence. The current ingredient baseline matches speech against a supplied list. Evaluate where OCR and speech miss explicit measurements.
 4. **Matthew** should add model-backed recipe generation and compare it with the deterministic baseline. Preserve explicit quantities, temperatures, and times.

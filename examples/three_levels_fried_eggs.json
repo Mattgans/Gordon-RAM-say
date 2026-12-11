@@ -1,0 +1,88 @@
+{
+  "duration_seconds": 59.233,
+  "events": [
+    {
+      "kind": "ingredient",
+      "label": "oil",
+      "start_seconds": 4,
+      "end_seconds": 4
+    },
+    {
+      "kind": "ingredient",
+      "label": "egg",
+      "start_seconds": 8,
+      "end_seconds": 8
+    },
+    {
+      "kind": "action",
+      "action_id": "fry",
+      "label": "Fry the egg yolk-side up",
+      "start_seconds": 8.5,
+      "end_seconds": 13
+    },
+    {
+      "kind": "action",
+      "action_id": "plate",
+      "label": "Transfer the egg to a plate",
+      "start_seconds": 13,
+      "end_seconds": 14.5
+    },
+    {
+      "kind": "ingredient",
+      "label": "olive oil",
+      "start_seconds": 24,
+      "end_seconds": 24
+    },
+    {
+      "kind": "ingredient",
+      "label": "parmesan",
+      "start_seconds": 26,
+      "end_seconds": 26
+    },
+    {
+      "kind": "action",
+      "action_id": "fry",
+      "label": "Fry the egg yolk-side up",
+      "start_seconds": 28,
+      "end_seconds": 31
+    },
+    {
+      "kind": "ingredient",
+      "label": "black pepper",
+      "start_seconds": 30,
+      "end_seconds": 30
+    },
+    {
+      "kind": "ingredient",
+      "label": "butter",
+      "start_seconds": 40,
+      "end_seconds": 40
+    },
+    {
+      "kind": "action",
+      "action_id": "fry",
+      "label": "Fry the egg yolk-side up",
+      "start_seconds": 41,
+      "end_seconds": 50.5
+    },
+    {
+      "kind": "ingredient",
+      "label": "thyme",
+      "start_seconds": 44,
+      "end_seconds": 44
+    },
+    {
+      "kind": "ingredient",
+      "label": "garlic",
+      "start_seconds": 44,
+      "end_seconds": 44
+    },
+    {
+      "kind": "action",
+      "action_id": "plate",
+      "label": "Transfer the egg to a plate",
+      "start_seconds": 50.5,
+      "end_seconds": 52
+    }
+  ]
+}

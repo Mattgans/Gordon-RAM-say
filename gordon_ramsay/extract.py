@@ -6,7 +6,10 @@ from pathlib import Path
 
 from .captions import caption_events
 from .video import sampled_video
-from .visual import ShotDetector, frying_spans, looks_like_egg_in_pan
+from .visual import (
+    ShotDetector, frying_spans, looks_like_egg_in_pan,
+    temporal_frame_evidence, temporal_frying_spans,
+)
 
 
 def _event_key(event):
@@ -20,25 +23,32 @@ def _event_key(event):
 
 def extract_evidence(
     path, interval_seconds, *, reader=None, detector=None, speech=None,
-    visual_fry=False, respect_shot_cuts=False, ingredients=(),
+    visual_fry=False, respect_shot_cuts=False, temporal_fry=False, ingredients=(),
 ):
     """Run configured adapters in a single pass over the sampled frames."""
     import cv2
 
     events = []
     frying_observations = []
+    frying_candidates = []
     cuts = []
     shot_detector = ShotDetector() if visual_fry and respect_shot_cuts else None
     latest_by_key = {}
     names = {name.casefold(): name for name in ingredients}
     with sampled_video(path, interval_seconds) as (duration, frames):
-        if reader is None and detector is None and not visual_fry:
+        if reader is None and detector is None and not (visual_fry or temporal_fry):
             frames = ()
         for timestamp, image in frames:
             observed = []
             if shot_detector is not None and shot_detector.observe(image):
                 cuts.append(timestamp)
-            if visual_fry and looks_like_egg_in_pan(image):
+            if temporal_fry:
+                clear, candidate = temporal_frame_evidence(image)
+                if clear:
+                    frying_observations.append(timestamp)
+                if candidate:
+                    frying_candidates.append(timestamp)
+            elif visual_fry and looks_like_egg_in_pan(image):
                 frying_observations.append(timestamp)
             if detector is not None:
                 result = detector.predict(image, verbose=False)[0]
@@ -75,7 +85,10 @@ def extract_evidence(
             events.extend(caption_events([segment.text], start, ingredients, "asr", end))
 
     minimum_seconds = 4 if shot_detector is not None else 2
-    events.extend(frying_spans(frying_observations, cuts, minimum_seconds=minimum_seconds))
+    if temporal_fry:
+        events.extend(temporal_frying_spans(frying_candidates, frying_observations))
+    else:
+        events.extend(frying_spans(frying_observations, cuts, minimum_seconds=minimum_seconds))
     events.sort(key=lambda event: (event["start_seconds"], event["end_seconds"]))
     return {"duration_seconds": duration, "events": events}
 
@@ -86,7 +99,9 @@ def main():
     parser.add_argument("--ocr", action="store_true", help="Read English captions with EasyOCR")
     parser.add_argument("--gpu", action="store_true", help="Use GPU for EasyOCR")
     parser.add_argument("--asr-model", help="Faster Whisper model name or local path")
-    parser.add_argument("--visual-fry", action="store_true", help="Find yolk-side-up frying spans")
+    visual_mode = parser.add_mutually_exclusive_group()
+    visual_mode.add_argument("--visual-fry", action="store_true", help="Find yolk-side-up frying spans")
+    visual_mode.add_argument("--temporal-fry", action="store_true", help="Find frying spans with weaker color evidence near repeated clear detections")
     parser.add_argument(
         "--respect-shot-cuts", action="store_true",
         help="Split visual spans at shot cuts and require four seconds of persistence",
@@ -96,8 +111,8 @@ def main():
     parser.add_argument("--interval-seconds", type=float, default=0.5)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if not (args.ocr or args.weights or args.asr_model or args.visual_fry):
-        parser.error("Choose at least one of --ocr, --weights, --asr-model, or --visual-fry")
+    if not (args.ocr or args.weights or args.asr_model or args.visual_fry or args.temporal_fry):
+        parser.error("Choose at least one of --ocr, --weights, --asr-model, --visual-fry, or --temporal-fry")
     if args.gpu and not args.ocr:
         parser.error("--gpu requires --ocr")
     if args.respect_shot_cuts and not args.visual_fry:
@@ -128,7 +143,8 @@ def main():
         evidence = extract_evidence(
             args.video, args.interval_seconds, reader=reader, detector=detector,
             speech=speech, visual_fry=args.visual_fry,
-            respect_shot_cuts=args.respect_shot_cuts, ingredients=args.ingredient,
+            respect_shot_cuts=args.respect_shot_cuts, temporal_fry=args.temporal_fry,
+            ingredients=args.ingredient,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
