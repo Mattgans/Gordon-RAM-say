@@ -99,6 +99,10 @@
               <h3>Ingredients</h3>
               <ul id="ingredients"></ul>
               <p class="hint" id="no-ingredients" hidden>No ingredients recorded.</p>
+              <details id="non-cv-wrap" hidden>
+                <summary id="non-cv-summary">Non-CV ingredients (OCR / ASR)</summary>
+                <ul id="non-cv-ingredients"></ul>
+              </details>
               <div id="guesses-wrap" hidden>
                 <p class="hint" style="margin:.75rem 0 .25rem;">Model guesses (below threshold / unconfirmed)</p>
                 <ul id="guesses"></ul>
@@ -249,6 +253,26 @@
       renderSteps(byId("ref-steps"), refSteps, Boolean(recipe.video));
     }
 
+    const CV_SOURCES = new Set(["yolo", "vlm", "visual", "cv"]);
+
+    function ingredientSources(recipe) {
+      const map = new Map();
+      const add = (name, src) => {
+        if (!name || !src) return;
+        const key = name.toLowerCase();
+        if (!map.has(key)) map.set(key, new Set());
+        map.get(key).add(String(src).toLowerCase());
+      };
+      for (const guess of recipe.ingredient_guesses ?? []) {
+        if (guess.status === "confirmed") add(guess.label, guess.source ?? "visual");
+      }
+      for (const ev of recipe.raw_evidence?.events ?? []) {
+        if (ev.kind === "ingredient") add(ev.label, ev.source ?? "visual");
+        else if (ev.kind === "quantity" && ev.ingredient) add(ev.ingredient, ev.source);
+      }
+      return map;
+    }
+
     function showRecipe(recipe) {
       byId("recipe").hidden = !recipe;
       if (!recipe) {
@@ -268,31 +292,58 @@
           if (!confirmedByLabel.has(key)) confirmedByLabel.set(key, guess);
         }
       }
-      byId("ingredients").replaceChildren(...recipe.ingredients.map(ingredient => {
+
+      const sourcesByIng = ingredientSources(recipe);
+      const isCvIngredient = ingredient => {
+        if (recipe.kind !== "run") return true;
+        const key = ingredient.name.toLowerCase();
+        if (confirmedByLabel.has(key)) return true;
+        const srcs = sourcesByIng.get(key);
+        return Boolean(srcs && [...srcs].some(s => CV_SOURCES.has(s)));
+      };
+
+      const cvIngredients = recipe.ingredients.filter(isCvIngredient);
+      const nonCvIngredients = recipe.ingredients.filter(i => !isCvIngredient(i));
+
+      const formatIngredient = ingredient => {
         const parts = [ingredient.quantity ? `${ingredient.name} · ${ingredient.quantity}` : ingredient.name];
-        const match = confirmedByLabel.get(ingredient.name.toLowerCase());
+        const key = ingredient.name.toLowerCase();
+        const match = confirmedByLabel.get(key);
         if (match) {
           const src = String(match.source ?? "visual").toUpperCase();
           const confText = match.max_confidence == null ? "" : ` ${pct(match.max_confidence)} max conf,`;
           parts.push(`(${src}${confText} ${match.frame_hits ?? 0} hits)`);
+        } else if (recipe.kind === "run") {
+          const srcs = [...(sourcesByIng.get(key) ?? [])].map(s => s.toUpperCase());
+          if (srcs.length) parts.push(`(${srcs.join(", ")})`);
         }
         return item(parts.join(" "));
-      }));
+      };
+
+      byId("ingredients").replaceChildren(...cvIngredients.map(formatIngredient));
+      byId("non-cv-ingredients").replaceChildren(...nonCvIngredients.map(formatIngredient));
+      byId("non-cv-summary").textContent = `Non-CV ingredients (OCR / ASR) (${nonCvIngredients.length})`;
+      byId("non-cv-wrap").hidden = nonCvIngredients.length === 0;
+      byId("non-cv-wrap").open = false;
+
       const unconfirmedGuesses = (recipe.ingredient_guesses ?? []).filter(g => g.status !== "confirmed");
       byId("guesses").replaceChildren(...unconfirmedGuesses.map(guess => item(formatGuess(guess))));
       byId("guesses-wrap").hidden = unconfirmedGuesses.length === 0;
+
       const noIng = byId("no-ingredients");
-      noIng.hidden = recipe.ingredients.length > 0;
-      if (recipe.ingredients.length === 0) {
-        if (isFryingOnlyRun(recipe)) {
+      noIng.hidden = cvIngredients.length > 0;
+      if (cvIngredients.length === 0) {
+        if (nonCvIngredients.length > 0) {
+          noIng.textContent = "No computer vision ingredients detected in this run. See non-CV (OCR / ASR) ingredients below.";
+        } else if (isFryingOnlyRun(recipe)) {
           noIng.textContent = "Visual frying run only (no ingredient detector enabled). Switch to multimodal-vlm or multimodal-yolo to inspect ingredient detections and guesses.";
         } else if (unconfirmedGuesses.length > 0) {
-          noIng.textContent = "No confirmed ingredients met the threshold; lower-confidence or single-frame guesses are listed below.";
+          noIng.textContent = "No confirmed CV ingredients met the threshold; lower-confidence or single-frame guesses are listed below.";
         } else if (recipe.kind === "run") {
           const hasVisualFloor = Boolean(recipe.raw_evidence && "ingredient_guesses" in recipe.raw_evidence);
           noIng.textContent = hasVisualFloor
             ? "No ingredients or candidate guesses crossed the confidence floor in this run."
-            : "No spoken or on-screen ingredients detected in this run (no visual detector ran).";
+            : "No computer vision ingredients detected in this run.";
         } else {
           noIng.textContent = "No ingredients recorded.";
         }
@@ -454,3 +505,4 @@
   </script>
 </body>
 </html>
+
