@@ -8,9 +8,12 @@ From the repo root, run with Python 3.10 or newer.
 
 ```powershell
 python -m gordon_ramsay examples/fried_egg.json
+python -m gordon_ramsay examples/fried_egg.json --format markdown
+python -m gordon_ramsay.generate examples/fried_egg_nonstick.json --format markdown --compare
+python -m gordon_ramsay.pipeline "Short Videos/The Perfect Fried Egg.mp4" --output-dir runs/pipeline
 ```
 
-The recipe baseline uses only the Python standard library. The synthetic example uses manually written evidence. The baseline produces ingredients, chronologically sorted action steps, and explicit text evidence as JSON. Model-backed recipe generation is pending.
+The recipe baseline uses only the Python standard library. The synthetic example uses manually written evidence. The baseline produces ingredients, chronologically sorted action steps, and explicit text evidence as JSON. `gordon_ramsay.generate` adds step consolidation across modalities, inline temperature/cook-time attachment, Markdown recipe formatting, grounding verification (`--compare`), and an optional LLM adapter (`--llm-url` / `--llm-model` for OpenAI-compatible or Ollama endpoints, or `--hf-model` for local Hugging Face `transformers`). `gordon_ramsay.pipeline` runs extraction, recipe synthesis, grounding audit, and reference evaluation (including `--quality` completeness/clarity metrics) in one command, or across all annotated clips with `--all`.
 
 The first real-video reference is `examples/nick_digiovanni_fried_egg.json`. It covers the 49.9-second clip `Short Videos/How To Fry The Perfect Egg NickDiGiovanni.mp4`. Action boundaries are approximate. The `ocr` event comes from a caption read by hand at 43.23 seconds and describes cooking the second side. Quantities and temperature are left unspecified in this reference.
 
@@ -36,7 +39,14 @@ python -m gordon_ramsay.evaluate runs/fried-egg-evidence.json examples/nick_digi
 
 The OCR baseline reads English captions for ingredient mentions from the supplied vocabulary, explicit measurements, and simple imperative actions. An ingredient mention is a candidate, since captions can mention ingredients the cook does not use. Use `--gpu` with a CUDA-enabled PyTorch install.
 
-For visual ingredient evidence, install `requirements-yolo.txt` and pass `--weights weights/ingredients.pt` with a locally available Ultralytics detection checkpoint trained to recognize the supplied ingredient names. Pass `--ingredient` once per allowed class. You can combine the two adapters in one run. The repository ships no ingredient checkpoint.
+For visual ingredient evidence, install `requirements-yolo.txt` and pass `--weights weights/ingredients.pt` with a locally available Ultralytics detection checkpoint trained to recognize the supplied ingredient names, or `--open-vocab-weights weights/yolov8s-worldv2.pt` to run open-vocabulary `YOLOWorld` detection with `--min-visual-hits 2` temporal persistence. Pass `--ingredient` once per allowed class. You can combine adapters in one run. The repository ships no ingredient checkpoint. To prepare a Roboflow YOLOv8 dataset zip, train `weights/ingredients.pt`, and measure clip-level ingredient precision/recall:
+
+```powershell
+python -m gordon_ramsay.yolo_train prepare --zip "FOOD-INGREDIENTS dataset.v1i.yolov8.zip"
+python -m gordon_ramsay.yolo_train train --epochs 40 --imgsz 640
+python -m gordon_ramsay.yolo_train eval-clips --weights weights/ingredients.pt
+python -m gordon_ramsay.yolo_train eval-clips --open-vocab-weights weights/yolov8s-worldv2.pt
+```
 
 For English speech evidence, install `requirements-asr.txt` and add `--asr-model base.en`. Faster Whisper downloads the model to `weights/whisper/` on first use. It supplies transcript segment timestamps to the same measurement and instruction parser. Segment timestamps describe when an instruction was spoken.
 
@@ -113,13 +123,55 @@ ran from 21.5 to 38 seconds. Both modes detected an extra span at 52–56.5 seco
 after the last annotated interval. On Breakfast Goals, both stopped at 4 seconds
 while frying was still visible at the end of the clip.
 
+### Multi-second window frying experiment
+
+Pass `--window-fry --interval-seconds 0.5` to `gordon_ramsay.extract` to run
+the multi-second sliding-window detector (`window_frying_spans`). It combines
+wider cookware-ring darkness checks with shot-cut rate limits, nearest-neighbor
+yolk displacement tracking, and transfer-transition breaks.
+
+To compare `visual`, `temporal`, and `window` across all 18 annotated real clips and
+track false-positive spans and seconds:
+
+```powershell
+python -m gordon_ramsay.benchmark --save-runs runs/benchmark --output runs/benchmark-summary.json
+```
+
+At `--interval-seconds 0.5` across the four dataset groups (`development`,
+`earlier`, `test`, and `challenge`):
+
+| Split | Clips | Visual IoU (FP s) | Temporal IoU (FP s) | Window IoU (FP s) |
+| --- | --- | --- | --- | --- |
+| Development | 3 | 0.567 (3.5) | 0.726 (10.0) | 0.803 (0.0) |
+| Earlier | 4 | 0.607 (18.89) | 0.612 (23.89) | 0.394 (7.67) |
+| Test | 6 | 0.465 (4.5) | 0.539 (23.0) | 0.183 (2.0) |
+| Challenge | 5 | 0.227 (27.5) | 0.248 (53.0) | 0.283 (6.5) |
+| Overall | 18 | 0.444 (54.39) | 0.499 (109.89) | 0.397 (16.17) |
+
+The multi-second window detector raised `development` mean frying IoU from 0.567
+to 0.803 with zero false-positive seconds, raised `the_perfect_fried_egg` from
+0.727 to 0.855 (dropping false-positive seconds from 12.20 to 0.00), raised
+`sunny_side_up_trick` from 0.00 to 0.80, raised `sunny_side_up_butter` from
+0.166 to 0.894, kept `sunny_side_up_asmr`, `candied_pecans`, `almond_creme`,
+and `baked_crab_dip` at zero false positives, and cut overall false-positive
+duration from 54.39 s (`visual`) and 109.89 s (`temporal`) to 16.17 s
+(`window`). On held-out and expanded clips, the heuristic detectors show expected
+generalization limits: short or rapidly cut segments (`over_medium_egg`,
+`three_levels_fried_eggs`, `fried_egg_nonstick`, and the brief egg-basting step
+in `pork_belly_sandwich`) are dropped by `window` (while `temporal` gets
+0.222 IoU on `pork_belly_sandwich`), and yellow sugar cookie dough in
+`sugar_cookies` triggers `3.0`–`9.0` s of false-positive frying spans.
+
 ## Recipe browser
 
 Run `python -m gordon_ramsay.gallery` from the repository root, then open
-`runs/recipe-gallery.html` in your browser. The page uses the example JSON
-files and links to the local source clips when available. Search by recipe
-title or ingredient and select a cooking step to jump to its timestamp.
-Run the command again after editing the examples.
+`runs/recipe-gallery.html` in your browser. The page includes a **References**
+tab from `examples/` and a **Model Runs** tab from valid extracted evidence
+JSONs under `runs/` (with evaluation metrics, side-by-side reference steps,
+and raw evidence JSON), linking to the local source clips when available.
+Search by title, ingredient, or path, filter by split or run folder, and
+select a cooking step to jump to its timestamp. Run the command again after
+editing examples or producing new runs.
 
 To serve the page over HTTP, run `python -m http.server 8765 --bind 127.0.0.1`
 from the repository root and open
@@ -141,22 +193,28 @@ Every event includes `kind`, `label`, `start_seconds`, and `end_seconds`. Measur
 
 ## Next steps
 
-The nine added clips have visual references in `examples/`.
-`examples/fried_egg_video_split.json` maps each MP4 to its reference,
-lists approximate preview spans, and records the development, test, and
-challenge groups. Timing comes from sampled frames.
+Fourteen clips in `examples/fried_egg_video_split.json` plus four earlier
+references (`18` annotated real short-form recipe clips total, alongside the
+synthetic `examples/fried_egg.json` reference) have visual and text annotations
+in `examples/`. `examples/fried_egg_video_split.json` maps each MP4 to its
+reference, lists approximate preview spans, and records the development, test,
+and challenge groups. Timing comes from sampled frames. Five open-licensed
+short-form recipe clips added past the 15-clip proposal target (`How to Make
+Candied Pecans (15 Secs).mp4`, `How to Make Almond Creme (15 Secs).mp4`,
+`Roast Pork Belly Sandwich Recipe.mp4`, `Baked Crab Dip with Crostini
+Recipe.mp4`, and `WinterFest Sugar Cookie Recipe.mp4`) were sourced from
+Wikimedia Commons (Creative Commons) and normalized to 30 fps CFR MP4s.
 
-Use the development clips to choose settings. The test clips cover a
-sunny-side-up demonstration, an over-medium flip, and a plated-only negative
-control. The challenge clips cover multiple demonstrations and clips that end
-before the frying endpoint is visible.
+Use the development clips to choose settings. The test clips cover sunny-side-up
+demonstrations, an over-medium flip, a plated-only egg negative control
+(`sunny_side_up_asmr`), narrated/captioned short-form recipes (`candied_pecans`,
+`almond_creme`), and a multi-step pork belly sandwich recipe containing egg
+frying (`pork_belly_sandwich`). The challenge clips cover multiple egg
+demonstrations, clips ending before frying finishes, and caption-only Tasty-style
+short-form baking/skillet recipes (`baked_crab_dip` and `sugar_cookies`).
 
-The immediate priority is detecting when frying starts and stops. The current color heuristic can mistake intro footage and a plated egg for active frying.
+1. **Action recognition beyond color heuristics:** replace or supplement yolk-and-pan heuristics with a learned/VLM action classifier covering multi-step recipes (`add`, `stir`, `blend`, `mix`, `roll`, `bake`, `saute`) and short egg-frying segments inside multi-step recipes (`pork_belly_sandwich`).
+2. **Fine-tuned ingredient detection:** expand custom YOLO training beyond the 5 egg-focused Roboflow classes (`FOOD-INGREDIENTS dataset.v1i.yolov8.zip`) and filter zero-shot `YOLOWorld` false positives (such as `egg` detected on `almond_creme` and `butter` on `baked_crab_dip`); unconfirmed predictions below threshold are surfaced under `ingredient_guesses` in the recipe browser.
+3. **Human review and LLM comparison:** compare deterministic Markdown recipe synthesis with local `--hf-model` / `--llm-url` generation across the 18 validation clips for completeness and sentence clarity.
 
-1. **Eric and Matthew** should review the new visual references and add explicitly stated measurements where available.
-2. **Matthew** should build a detector that uses several seconds of video at a time. Compare it with the color baseline on the held-out clips. Track false positives and temporal overlap with the annotated frying intervals.
-3. **Eric** should test YOLO weights for egg, oil, and butter, then combine visual ingredient evidence with speech and action evidence. The current ingredient baseline matches speech against a supplied list. Evaluate where OCR and speech miss explicit measurements.
-4. **Matthew** should add model-backed recipe generation and compare it with the deterministic baseline. Preserve explicit quantities, temperatures, and times.
-5. **Eric and Matthew** should grow the validation set toward 15 annotated clips. Run the per-clip evaluator and review recipe clarity and completeness.
-
-Store local videos and annotations under `data/`, checkpoints under `weights/`, and model outputs under `runs/`. Share dataset setup and access instructions alongside the adapters.
+Store local videos and annotations under `data/` or `Short Videos/`, checkpoints under `weights/`, and model outputs under `runs/`. Share dataset setup and access instructions alongside the adapters.

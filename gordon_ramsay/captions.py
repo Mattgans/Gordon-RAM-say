@@ -7,7 +7,8 @@ from fractions import Fraction
 _NUMBER = r"\d+(?:[./]\d+)?"
 _QUANTITY = (
     r"(?:\d+\s+\d+/\d+|\d+/\d+|(?:\d+(?:\.\d+)?|\.\d+)"
-    r"|one|two|three|four|five|six|seven|eight|nine|ten|half)"
+    r"|one|two|three|four|five|six|seven|eight|nine|ten|half"
+    r"|(?:a\s+)?(?:pinch|dash|splash|drizzle|pat|handful))"
 )
 _TIME_UNIT = r"(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|[smh])"
 _TIME_AMOUNT = rf"(?:{_NUMBER}|(?:one|an?)(?=\s))"
@@ -16,14 +17,28 @@ _DURATION = re.compile(
     rf"(?:\s*(?:-|–|to)\s*({_TIME_AMOUNT})\s*({_TIME_UNIT}))?\b",
     re.IGNORECASE,
 )
-_TEMPERATURE = re.compile(r"\b\d{2,3}\s*(?:°\s*|degrees?\s+)[CF]\b", re.IGNORECASE)
-_AMOUNT_UNIT = r"(?:cups?|tablespoons?|teaspoons?|tbsp|tsp|grams?|g|kg|ml|ounces?|oz)"
-_COMMAND = re.compile(
-    r"(?:(?:^|(?<=[.!?]))\s*(?:and\s+)?(?:then\s+)?"
-    r"|\b(?:cue|time|ready|going|want)\s+to\s+)"
-    r"(?P<instruction>(?P<verb>crack|fry|flip|chop|mix|pour|plate)\s+[^.!?]+)",
+_TEMPERATURE = re.compile(
+    r"\b(?:\d{2,3}\s*(?:°\s*|degrees?\s+)[CF]|(?:low|medium-low|medium-high|medium|high)\s+heat)\b",
     re.IGNORECASE,
 )
+_AMOUNT_UNIT = r"(?:cups?|tablespoons?|teaspoons?|tbsp|tsp|grams?|g|kg|ml|ounces?|oz)"
+_VERB = (
+    r"crack|fry|flip|turn|chop|mix|whisk|beat|stir|pour|plate|serve|"
+    r"transfer|slide|heat|melt|baste|spoon|season|sprinkle|cover|cook|add"
+)
+_COMMAND = re.compile(
+    r"(?:(?:^|(?<=[.!?,]))\s*(?:and\s+)?(?:then\s+)?"
+    r"|\b(?:cue|time|ready|going|want|need|start|begin)\s+to\s+)"
+    rf"(?P<instruction>(?P<verb>{_VERB})\s+[^.!?,]+)",
+    re.IGNORECASE,
+)
+_ACTION_SYNONYMS = {
+    "serve": "plate",
+    "transfer": "plate",
+    "slide": "plate",
+    "sprinkle": "season",
+    "spoon": "baste",
+}
 
 
 def duration_seconds(text):
@@ -64,9 +79,10 @@ def caption_events(lines, timestamp, ingredient_names, source="ocr", end_seconds
                 yield {"kind": "quantity", "label": match[1].lower(), "ingredient": name, **span}
 
         for command in _COMMAND.finditer(text):
+            verb = command["verb"].lower()
             yield {
                 "kind": "action",
                 "label": command["instruction"].strip(),
-                "action_id": command["verb"].lower(),
+                "action_id": _ACTION_SYNONYMS.get(verb, verb),
                 **span,
             }

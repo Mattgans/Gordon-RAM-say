@@ -1,0 +1,83 @@
+{
+  "duration_seconds": 20.467,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "saute",
+      "label": "Saute onion in skillet",
+      "start_seconds": 2.0,
+      "end_seconds": 4.5
+    },
+    {
+      "kind": "ingredient",
+      "label": "onion",
+      "start_seconds": 2.0,
+      "end_seconds": 3.0
+    },
+    {
+      "kind": "action",
+      "action_id": "mix",
+      "label": "Mix with cream cheese, mayo, spices, and parsley",
+      "start_seconds": 4.5,
+      "end_seconds": 7.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "cream cheese",
+      "start_seconds": 5.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "mayo",
+      "start_seconds": 5.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "parsley",
+      "start_seconds": 5.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "action",
+      "action_id": "fold",
+      "label": "Fold in crabmeat",
+      "start_seconds": 7.0,
+      "end_seconds": 9.9
+    },
+    {
+      "kind": "ingredient",
+      "label": "crabmeat",
+      "start_seconds": 7.0,
+      "end_seconds": 9.0
+    },
+    {
+      "kind": "action",
+      "action_id": "spread",
+      "label": "Spread in skillet and add crostini",
+      "start_seconds": 9.9,
+      "end_seconds": 13.9
+    },
+    {
+      "kind": "ingredient",
+      "label": "crostini",
+      "start_seconds": 10.0,
+      "end_seconds": 13.0
+    },
+    {
+      "kind": "action",
+      "action_id": "bake",
+      "label": "Bake until crostini are golden brown",
+      "start_seconds": 13.9,
+      "end_seconds": 15.9
+    },
+    {
+      "kind": "action",
+      "action_id": "garnish",
+      "label": "Sprinkle with parsley",
+      "start_seconds": 15.9,
+      "end_seconds": 18.5
+    }
+  ]
+}
