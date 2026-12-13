@@ -59,6 +59,8 @@ def run_clip_pipeline(
     hf_model=None,
     complete_fn=None,
     clip_id=None,
+    action_model=None,
+    action_vocab=None,
 ):
     """Run extraction, recipe synthesis, grounding audit, and optional reference evaluation."""
     if visual_mode not in _VISUAL_MODE_FLAGS:
@@ -83,6 +85,8 @@ def run_clip_pipeline(
         open_vocab_conf=open_vocab_conf,
         min_visual_hits=min_visual_hits,
         guess_conf=guess_conf,
+        action_model=action_model,
+        action_vocab=action_vocab,
         **_VISUAL_MODE_FLAGS[visual_mode],
     )
 
@@ -130,7 +134,11 @@ def run_clip_pipeline(
 
 
 def _load_adapters(args):
-    reader = detector = open_vocab_detector = prompt_map = speech = None
+    reader = detector = open_vocab_detector = prompt_map = speech = action_model = None
+    if args.clip_actions:
+        from .actions import ClipActionModel
+
+        action_model = ClipActionModel.load(args.clip_actions)
     if args.ocr:
         import easyocr
 
@@ -151,7 +159,7 @@ def _load_adapters(args):
             args.asr_model, device="cpu", compute_type="int8",
             download_root="weights/whisper",
         )
-    return reader, detector, open_vocab_detector, prompt_map, speech
+    return reader, detector, open_vocab_detector, prompt_map, speech, action_model
 
 
 def main():
@@ -170,6 +178,8 @@ def main():
     parser.add_argument("--guess-conf", type=float, default=0.05)
     parser.add_argument("--min-visual-hits", type=int, default=2)
     parser.add_argument("--ingredient", action="append", default=[])
+    parser.add_argument("--clip-actions", type=Path, metavar="WEIGHTS", help="Zero-shot CLIP action segmentation checkpoint (e.g. weights/clip/ViT-B-32.pt)")
+    parser.add_argument("--action", action="append", help="Restrict --clip-actions to these action IDs")
     parser.add_argument("--interval-seconds", type=float, default=0.5)
     parser.add_argument("--reference", type=Path, help="Optional reference evidence JSON")
     parser.add_argument("--output-dir", type=Path, default=Path("runs/pipeline"))
@@ -190,12 +200,14 @@ def main():
         parser.error("YOLO requires an existing checkpoint and at least one --ingredient")
     if args.open_vocab_weights and (not args.open_vocab_weights.is_file() or not args.ingredient):
         parser.error("Open-vocabulary YOLO requires an existing checkpoint and at least one --ingredient")
-    if args.visual_mode == "none" and not (args.ocr or args.weights or args.open_vocab_weights or args.asr_model):
+    if args.clip_actions and not args.clip_actions.is_file():
+        parser.error("--clip-actions requires an existing CLIP checkpoint")
+    if args.visual_mode == "none" and not (args.clip_actions or args.ocr or args.weights or args.open_vocab_weights or args.asr_model):
         parser.error("Choose at least one extraction modality")
 
     root = Path(__file__).resolve().parents[1]
     try:
-        reader, detector, open_vocab_detector, prompt_map, speech = _load_adapters(args)
+        reader, detector, open_vocab_detector, prompt_map, speech, action_model = _load_adapters(args)
         if args.all:
             entries = load_dataset_entries(root)
             if args.split:
@@ -229,6 +241,8 @@ def main():
                 llm_api_key=args.llm_api_key,
                 hf_model=args.hf_model,
                 clip_id=cid,
+                action_model=action_model,
+                action_vocab=args.action,
             )
             results.append(res)
             if args.all:

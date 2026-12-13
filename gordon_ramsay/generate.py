@@ -24,7 +24,7 @@ def _step_label_score(step):
     label = step["action"]
     # Prefer rich manual/OCR/ASR instructions over generic visual fallback phrases.
     specificity = len(label.split())
-    source_bonus = 0 if source == "visual" else 2
+    source_bonus = 0 if source in ("visual", "clip") else 2
     return (source_bonus, specificity)
 
 

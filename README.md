@@ -162,6 +162,80 @@ in `pork_belly_sandwich`) are dropped by `window` (while `temporal` gets
 0.222 IoU on `pork_belly_sandwich`), and yellow sugar cookie dough in
 `sugar_cookies` triggers `3.0`–`9.0` s of false-positive frying spans.
 
+## Zero-shot action segmentation with CLIP
+
+`gordon_ramsay.actions` recognizes cooking actions beyond egg frying without any
+training. Each frame sampled every 0.5 s is embedded with CLIP ViT-B/32
+(`weights/clip/ViT-B-32.pt`) and compared with short prompt sets for 25 action
+IDs taken from `examples/`. These cover egg steps (`crack`, `fry`, `flip`,
+`baste`, `plate`, `heat_pan`, ...) and multi-step verbs (`add`, `stir`, `mix`,
+`blend`, `fold`, `roll`, `cut`, `place`, `bake`, `roast`, `slice`, `assemble`,
+...). A `background` class covers title cards, talking heads and finished-dish
+shots. The decoder then:
+
+1. subtracts half of each action's mean score over the clip, so a step has to
+   stand out from the clip's usual scene ("fry" matches every egg shot),
+2. averages probabilities over a 2 s window,
+3. runs Viterbi decoding with a fixed label-switch penalty, and
+4. keeps non-background segments that last at least 1 s with mean probability
+   of at least 0.15.
+
+`fuse_action_events` combines the spans with the other modalities. Caption and
+speech instructions with the same action ID fold into the overlapping CLIP span,
+which keeps the CLIP timing and the more specific text. A CLIP span replaces an
+overlapping same-ID span from the egg-frying heuristics.
+
+```powershell
+python -m pip install -r requirements-clip.txt
+# One clip, actions only
+python -m gordon_ramsay.actions "Short Videos/Over-Medium Egg!.mp4"
+# Inside extraction / the end-to-end pipeline (combinable with the other adapters)
+python -m gordon_ramsay.extract "Short Videos/WinterFest Sugar Cookie Recipe.mp4" --clip-actions weights/clip/ViT-B-32.pt --output runs/sugar-cookies-clip.json
+python -m gordon_ramsay.pipeline --all --clip-actions weights/clip/ViT-B-32.pt --output-dir runs/pipeline-clip
+# Benchmark on all 18 clips: CLIP alone, the earlier run folder, and the two fused
+python -m gordon_ramsay.action_benchmark --base-runs runs/multimodal-vlm --output-dir runs/multimodal-clip --output runs/action-benchmark-summary.json
+```
+
+The benchmark caches frame embeddings in `runs/clip-cache/`, so changes to
+prompts or the decoder rerun in seconds. On CPU, a full run without the cache
+takes about 75 s. Fused evidence, recipes and evaluations go to
+`runs/multimodal-clip/`, which the recipe browser picks up.
+
+Results are means over clips. "Base" is the existing `runs/multimodal-vlm`
+evidence: YOLO-World ingredients, OCR, ASR, and the window frying detector.
+
+| Split (clips) | Variant | Action P | Action R | Ordered-step R | Localized P | Localized R | Recipe completeness |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Overall (18) | Base | 0.584 | 0.382 | 0.382 | 0.591 | 0.169 | 0.623 |
+| Overall (18) | CLIP only | 0.539 | 0.565 | 0.550 | 0.374 | 0.351 | 0.224 |
+| Overall (18) | Base + CLIP | 0.486 | **0.652** | **0.637** | 0.371 | **0.351** | **0.724** |
+| Dev + earlier (7) | Base + CLIP | 0.540 | 0.643 | 0.643 | 0.417 | 0.336 | 0.769 |
+| Test + challenge (11) | Base + CLIP | 0.452 | 0.658 | 0.633 | 0.343 | 0.362 | 0.696 |
+
+The decoder settings (smoothing, switch penalty, confidence floor, centering
+weight) and the CLIP-over-heuristic fusion rule were chosen by a small grid
+search on the 7 development and earlier clips. The 11 test and challenge clips
+were scored only afterward. Prompts were written once from the action names and
+not tuned. Adding CLIP raises ordered-step recall from 0.38 to 0.64,
+doubles localized-step recall, and raises recipe completeness from 0.62 to 0.72.
+Precision falls from 0.58 to 0.49 because CLIP adds extra steps.
+
+Per-action recall with CLIP alone (`per_action_recall` in the summary):
+
+- **Recovered:** `fry` 15/15, `add` 3/3, `season` 2/2, `bake` 2/3, and one of
+  one for `heat_pan`, `heat_oil`, `roll`, `place`, `fold`, `slice`, `roast`,
+  `garnish`, `saute` and `assemble`.
+- **Weak:** brief hand actions such as `crack` (1/8), `flip` (1/3) and `plate`
+  (3/10), along with `mix` (1/3).
+- **Missed:** `cut`, `spread`, `stir`, `blend`, `baste`, `melt_butter` and
+  `cook`. The reference also labels one flip as `turn`, which never matches.
+
+Single-frame CLIP misses these short actions because their frames look like the
+surrounding `fry` or `add` scene. The next steps are a clip-level video model or
+fine-tuning on the annotated spans. Known false positives include CLIP `saute`
+between `heat_oil` and `fry` in the Nick DiGiovanni clip, and stray `place` or
+`stir` spans in the sugar-cookie preview and outro.
+
 ## Recipe browser
 
 Run `python -m gordon_ramsay.gallery` from the repository root, then open
@@ -213,7 +287,7 @@ frying (`pork_belly_sandwich`). The challenge clips cover multiple egg
 demonstrations, clips ending before frying finishes, and caption-only Tasty-style
 short-form baking/skillet recipes (`baked_crab_dip` and `sugar_cookies`).
 
-1. **Action recognition beyond color heuristics:** replace or supplement yolk-and-pan heuristics with a learned/VLM action classifier covering multi-step recipes (`add`, `stir`, `blend`, `mix`, `roll`, `bake`, `saute`) and short egg-frying segments inside multi-step recipes (`pork_belly_sandwich`).
+1. **Short action recognition:** the zero-shot CLIP segmenter covers multi-step recipe verbs, but brief hand actions (`crack`, `flip`, `plate`, `stir`) still need a clip-level model (for example an action-recognition backbone on 1–2 s windows, or a linear probe fine-tuned on the annotated spans with leave-one-clip-out evaluation).
 2. **Fine-tuned ingredient detection:** expand custom YOLO training beyond the 5 egg-focused Roboflow classes (`FOOD-INGREDIENTS dataset.v1i.yolov8.zip`) and filter zero-shot `YOLOWorld` false positives (such as `egg` detected on `almond_creme` and `butter` on `baked_crab_dip`); unconfirmed predictions below threshold are surfaced under `ingredient_guesses` in the recipe browser.
 3. **Human review and LLM comparison:** compare deterministic Markdown recipe synthesis with local `--hf-model` / `--llm-url` generation across the 18 validation clips for completeness and sentence clarity.
 

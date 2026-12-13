@@ -5,6 +5,7 @@ from collections import Counter
 import json
 from pathlib import Path
 
+from .actions import ClipActionObserver, clip_action_spans, fuse_action_events
 from .captions import caption_events
 from .video import sampled_video
 from .visual import (
@@ -177,6 +178,7 @@ def extract_evidence(
     prompt_map=None, speech=None, visual_fry=False, respect_shot_cuts=False,
     temporal_fry=False, window_fry=False, ingredients=(),
     yolo_conf=None, open_vocab_conf=0.20, min_visual_hits=1, guess_conf=0.05,
+    action_model=None, action_vocab=None,
 ):
     """Run configured adapters in a single pass over the sampled frames."""
     import cv2
@@ -188,6 +190,7 @@ def extract_evidence(
     cuts = []
     shot_detector = ShotDetector() if visual_fry and respect_shot_cuts else None
     window_observer = WindowFrameObserver() if window_fry else None
+    action_observer = ClipActionObserver(action_model) if action_model is not None else None
     latest_by_key = {}
     names = {name.casefold(): name for name in ingredients}
     vlm_map = prompt_map if prompt_map is not None else names
@@ -202,6 +205,7 @@ def extract_evidence(
             or visual_fry
             or temporal_fry
             or window_fry
+            or action_observer is not None
         )
         if not has_frame_work:
             frames = ()
@@ -209,6 +213,8 @@ def extract_evidence(
             observed = []
             if shot_detector is not None and shot_detector.observe(image):
                 cuts.append(timestamp)
+            if action_observer is not None:
+                action_observer.observe(timestamp, image)
             if window_observer is not None:
                 window_observations.append(window_observer.observe(timestamp, image))
             elif temporal_fry:
@@ -271,6 +277,11 @@ def extract_evidence(
         events.extend(temporal_frying_spans(frying_candidates, frying_observations))
     else:
         events.extend(frying_spans(frying_observations, cuts, minimum_seconds=minimum_seconds))
+    if action_observer is not None:
+        timestamps, embeddings = action_observer.finish()
+        action_ids, class_embeddings = action_model.encode_prompts(actions=action_vocab)
+        events.extend(clip_action_spans(timestamps, embeddings, action_ids, class_embeddings))
+        events = fuse_action_events(events)
     events.sort(key=lambda event: (event["start_seconds"], event["end_seconds"]))
     result = {"duration_seconds": duration, "events": events}
     if detector is not None or open_vocab_detector is not None:
@@ -300,10 +311,12 @@ def main():
     parser.add_argument("--min-visual-hits", type=int, default=2, help="Minimum frame hits required for visual ingredient detections")
     parser.add_argument("--ingredient", action="append", default=[], help="Canonical ingredient name")
     parser.add_argument("--interval-seconds", type=float, default=0.5)
+    parser.add_argument("--clip-actions", type=Path, metavar="WEIGHTS", help="Segment cooking actions zero-shot with a local CLIP checkpoint (e.g. weights/clip/ViT-B-32.pt)")
+    parser.add_argument("--action", action="append", help="Restrict --clip-actions to these action IDs (repeatable)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if not (args.ocr or args.weights or args.open_vocab_weights or args.asr_model or args.visual_fry or args.temporal_fry or args.window_fry):
-        parser.error("Choose at least one of --ocr, --weights, --open-vocab-weights, --asr-model, --visual-fry, --temporal-fry, or --window-fry")
+    if not (args.clip_actions or args.ocr or args.weights or args.open_vocab_weights or args.asr_model or args.visual_fry or args.temporal_fry or args.window_fry):
+        parser.error("Choose at least one of --clip-actions, --ocr, --weights, --open-vocab-weights, --asr-model, --visual-fry, --temporal-fry, or --window-fry")
     if args.gpu and not args.ocr:
         parser.error("--gpu requires --ocr")
     if args.respect_shot_cuts and not args.visual_fry:
@@ -313,8 +326,15 @@ def main():
     if args.open_vocab_weights and (not args.open_vocab_weights.is_file() or not args.ingredient):
         parser.error("Open-vocabulary YOLO requires an existing checkpoint and at least one --ingredient")
 
-    reader = detector = open_vocab_detector = prompt_map = speech = None
+    if args.clip_actions and not args.clip_actions.is_file():
+        parser.error("--clip-actions requires an existing CLIP checkpoint")
+
+    reader = detector = open_vocab_detector = prompt_map = speech = action_model = None
     try:
+        if args.clip_actions:
+            from .actions import ClipActionModel
+
+            action_model = ClipActionModel.load(args.clip_actions)
         if args.ocr:
             import easyocr
 
@@ -343,6 +363,7 @@ def main():
             window_fry=args.window_fry, ingredients=args.ingredient,
             yolo_conf=args.yolo_conf, open_vocab_conf=args.open_vocab_conf,
             min_visual_hits=args.min_visual_hits, guess_conf=args.guess_conf,
+            action_model=action_model, action_vocab=args.action,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
