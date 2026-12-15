@@ -81,5 +81,40 @@
     "split": "test",
     "preview_spans_seconds": [],
     "notes": "Negative control. The entire clip shows a plated egg being eaten. No transfer or frying appears."
+  },
+  {
+    "video": "Short Videos/How to Make Candied Pecans (15 Secs).mp4",
+    "reference": "examples/candied_pecans.json",
+    "split": "test",
+    "preview_spans_seconds": [],
+    "notes": "Short-form narrated and captioned recipe (15 s) with explicit ingredient quantities, oven temperature, and bake duration (Wikimedia Commons / Healthy Harlequin)."
+  },
+  {
+    "video": "Short Videos/How to Make Almond Creme (15 Secs).mp4",
+    "reference": "examples/almond_creme.json",
+    "split": "test",
+    "preview_spans_seconds": [],
+    "notes": "No-fry blender short-form recipe negative control (15 s) with spoken and on-screen ingredient quantities (Wikimedia Commons / Healthy Harlequin)."
+  },
+  {
+    "video": "Short Videos/Roast Pork Belly Sandwich Recipe.mp4",
+    "reference": "examples/pork_belly_sandwich.json",
+    "split": "test",
+    "preview_spans_seconds": [],
+    "notes": "Short-form narrated multi-step recipe (42 s) including sunny-side-up egg frying and basting at 27.5-31.0 s (Wikimedia Commons / Test Kitchen)."
+  },
+  {
+    "video": "Short Videos/Baked Crab Dip with Crostini Recipe.mp4",
+    "reference": "examples/baked_crab_dip.json",
+    "split": "challenge",
+    "preview_spans_seconds": [],
+    "notes": "Silent short-form recipe (20.5 s) with burnt-in step captions for mixing, baking, and plating crab dip (Wikimedia Commons / America's Test Kitchen)."
+  },
+  {
+    "video": "Short Videos/WinterFest Sugar Cookie Recipe.mp4",
+    "reference": "examples/sugar_cookies.json",
+    "split": "challenge",
+    "preview_spans_seconds": [],
+    "notes": "Silent short-form baking recipe (59.2 s) with burnt-in cup quantities, oven temperature, and bake time captions (Wikimedia Commons)."
   }
 ]

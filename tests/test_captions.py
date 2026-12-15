@@ -17,3 +17,15 @@ class CaptionTests(unittest.TestCase):
 
     def test_time_abbreviation_requires_a_space_after_a_word_amount(self):
         self.assertEqual(list(caption_events(["I am ready."], 0, [])), [])
+
+    def test_parses_pinch_quantity_heat_level_and_synonym_actions(self):
+        lines = ["Heat pan over medium heat, add a pinch of salt, then transfer egg to toast."]
+        events = list(caption_events(lines, 10.0, ["salt", "egg"], source="ocr"))
+        by_kind = {}
+        for event in events:
+            by_kind.setdefault(event["kind"], []).append(event)
+        self.assertEqual(by_kind["temperature"][0]["label"], "medium heat")
+        self.assertEqual(by_kind["quantity"][0]["label"], "a pinch")
+        self.assertEqual(by_kind["quantity"][0]["ingredient"], "salt")
+        action_ids = [event["action_id"] for event in by_kind["action"]]
+        self.assertEqual(action_ids, ["heat", "add", "plate"])

@@ -32,7 +32,7 @@ class Handler(SimpleHTTPRequestHandler):
             return str(ROOT / "runs" / "recipe-gallery.html")
         videos = (ROOT / "Short Videos").resolve()
         candidate = (ROOT / path.lstrip("/")).resolve()
-        if candidate.parent in (videos / "Eggs", videos / "Pasta") and candidate.suffix.lower() == ".mp4":
+        if candidate.parent in (videos, videos / "Eggs", videos / "Pasta") and candidate.suffix.lower() == ".mp4":
             return str(candidate)
         return str(ROOT / "runs" / ".gallery-not-found")
 

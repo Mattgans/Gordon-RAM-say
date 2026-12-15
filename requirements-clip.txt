@@ -1,0 +1,4 @@
+-r requirements-video.txt
+# Loads the local OpenAI checkpoint weights/clip/ViT-B-32.pt.
+# The OpenAI `clip` package is used instead when it is already installed.
+open_clip_torch

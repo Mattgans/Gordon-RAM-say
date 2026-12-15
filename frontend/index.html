@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Recipe Library · Gordon RAMsay</title>
   <style>
-    :root { color-scheme: light; --paper: #f5f7ed; --ink: #282c21; --muted: #5d604e; --line: #cfd5bf; --accent: #a13b26; --green: #292f21; }
+    :root { color-scheme: light; --paper: #f5f7ed; --ink: #282c21; --muted: #5d604e; --line: #cfd5bf; --accent: #a13b26; --green: #292f21; --card: #fbfcf6; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
     [hidden] { display: none !important; }
@@ -17,26 +17,43 @@
     h1, h2, h3 { font-family: Georgia, serif; font-weight: normal; line-height: 1.07; text-wrap: balance; margin: 0; }
     h1 { font-size: clamp(2.9rem, 7vw, 5.25rem); letter-spacing: -.04em; }
     h2 { font-size: clamp(2rem, 4.5vw, 3.35rem); letter-spacing: -.03em; }
-    h3 { font-size: 1.55rem; }
-    .intro { color: var(--muted); margin: .8rem 0 2.25rem; }
-    .gallery { display: grid; grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 4rem); border-top: 1px solid var(--line); padding-top: 1.5rem; }
-    label { display: block; font-weight: 700; margin-bottom: .5rem; }
-    input, button { font: inherit; color: inherit; }
-    input { width: 100%; padding: .55rem .75rem; border: 1px solid #908976; border-radius: .3rem; background: #fffaf0; }
+    h3 { font-size: 1.45rem; }
+    .intro { color: var(--muted); margin: .8rem 0 1.4rem; }
+    .tabs { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+    .tab { border: 1px solid #908976; background: #fffaf0; border-radius: .35rem; padding: .48rem .95rem; font-weight: 600; cursor: pointer; }
+    .tab[aria-selected="true"] { background: var(--green); color: var(--paper); border-color: var(--green); }
+    .gallery { display: grid; grid-template-columns: minmax(14rem, 17.5rem) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 4rem); border-top: 1px solid var(--line); padding-top: 1.5rem; }
+    label { display: block; font-weight: 700; margin-bottom: .45rem; }
+    input, select, button { font: inherit; color: inherit; }
+    input, select { width: 100%; padding: .55rem .75rem; border: 1px solid #908976; border-radius: .3rem; background: #fffaf0; }
+    .filter-row { margin-top: .75rem; }
     #recipes { list-style: none; padding: 0; margin: .8rem 0 0; max-height: 34rem; overflow: auto; }
     #recipes button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: .62rem .7rem; cursor: pointer; }
     #recipes button:hover, #recipes button[aria-current="true"] { background: #f5e2b1; }
     #recipes button[aria-current="true"] { font-weight: 700; }
     #recipes button:focus-visible { outline-offset: -3px; }
+    .item-sub { display: block; font-weight: normal; font-size: .82rem; color: var(--muted); }
     .meta, .hint, time { color: var(--muted); font-size: .9rem; }
     .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, .88fr); gap: 1.8rem; align-items: start; margin-top: 1.4rem; }
     section + section { margin-top: 1.65rem; }
     ul, ol { padding-inline-start: 1.35rem; }
-    #steps { margin-top: .65rem; }
-    #steps li { border-bottom: 1px solid var(--line); padding: .46rem 0; }
-    #steps li::marker { color: var(--accent); font-weight: 700; }
-    .seek { padding: 0; border: 0; background: transparent; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+    #steps, #ref-steps { margin-top: .65rem; }
+    #steps li, #ref-steps li { border-bottom: 1px solid var(--line); padding: .46rem 0; }
+    #steps li::marker, #ref-steps li::marker { color: var(--accent); font-weight: 700; }
+    .seek { padding: 0; border: 0; background: transparent; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; text-align: left; }
     time { display: block; font-variant-numeric: tabular-nums; }
+    .eval-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; margin-top: .75rem; }
+    .stat { border: 1px solid var(--line); background: var(--card); border-radius: .4rem; padding: .55rem .7rem; }
+    .stat span { display: block; font-size: .8rem; color: var(--muted); }
+    .stat strong { font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+    details { margin-top: 1.25rem; border: 1px solid var(--line); background: var(--card); border-radius: .4rem; padding: .55rem .8rem; }
+    summary { cursor: pointer; font-weight: 600; }
+    pre { margin: .75rem 0 .25rem; overflow: auto; max-height: 22rem; font-size: .85rem; line-height: 1.45; }
+    .bench-panel { margin-bottom: 1.35rem; border: 1px solid var(--line); background: var(--card); border-radius: .45rem; padding: .8rem 1rem; overflow-x: auto; }
+    .bench-panel h2 { font-size: 1.25rem; margin-bottom: .5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
     figure { margin: 0; }
     video { display: block; width: 100%; aspect-ratio: 4 / 5; background: var(--green); border-radius: .75rem; }
     figcaption { margin-top: .6rem; }
@@ -53,9 +70,20 @@
   <header><strong>Gordon RAMsay</strong></header>
   <main>
     <h1>Recipe Library</h1>
-    <p class="intro">Explore the ingredients and steps recorded in short cooking clips.</p>
+    <p class="intro">Explore manual reference annotations and extracted model runs alongside source cooking clips.</p>
     <noscript><p>Open this page in a web browser with JavaScript enabled.</p></noscript>
     <p id="setup" hidden>Run <code>python -m gordon_ramsay.gallery</code>, then open <code>runs/recipe-gallery.html</code> in your browser.</p>
+    <div class="tabs" role="tablist" aria-label="Recipe source">
+      <button id="tab-references" class="tab" type="button" role="tab" aria-selected="true">References</button>
+      <button id="tab-runs" class="tab" type="button" role="tab" aria-selected="false">Model Runs</button>
+    </div>
+    <section id="benchmark-panel" class="bench-panel" hidden>
+      <h2>Benchmark Summary (overall)</h2>
+      <table>
+        <thead><tr><th>Mode</th><th>Clips</th><th>Mean Frying IoU</th><th>Localized Steps</th><th>FP Spans</th><th>FP Seconds</th></tr></thead>
+        <tbody id="benchmark-body"></tbody>
+      </table>
+    </section>
     <div class="gallery">
       <nav aria-label="Recipes">
         <form id="upload">
@@ -72,7 +100,11 @@
           <p id="upload-status" class="hint" role="status">English narration · Up to 250 MB</p>
         </form>
         <label for="search">Find a recipe</label>
-        <input id="search" type="search" placeholder="Search by title or ingredient">
+        <input id="search" type="search" placeholder="Search by title, ingredient, or path">
+        <div id="group-filter-wrap" class="filter-row" hidden>
+          <label for="group-filter">Folder / split</label>
+          <select id="group-filter"></select>
+        </div>
         <ul id="recipes"></ul>
         <p id="empty" role="status" hidden>No recipes match your search.</p>
       </nav>
@@ -82,9 +114,37 @@
         <div class="detail">
           <div>
             <section id="selection" hidden><h3>Model-selected steps</h3><p class="hint" id="selection-note"></p><ol id="selected-steps"></ol></section>
-            <section><h3>Ingredients</h3><ul id="ingredients"></ul><p class="hint" id="no-ingredients" hidden>No ingredients recorded.</p></section>
+            <section>
+              <h3>Ingredients</h3>
+              <ul id="ingredients"></ul>
+              <p class="hint" id="no-ingredients" hidden>No ingredients recorded.</p>
+              <details id="non-cv-wrap" hidden>
+                <summary id="non-cv-summary">Non-CV ingredients (OCR / ASR)</summary>
+                <ul id="non-cv-ingredients"></ul>
+              </details>
+              <div id="guesses-wrap" hidden>
+                <p class="hint" style="margin:.75rem 0 .25rem;">Model guesses (below threshold / unconfirmed)</p>
+                <ul id="guesses"></ul>
+              </div>
+            </section>
             <section><h3>Steps</h3><ol id="steps"></ol><p class="hint" id="no-steps" hidden>No cooking steps recorded.</p></section>
             <section id="measurements" hidden><h3>Recorded measurements</h3><ul id="values"></ul></section>
+            <section id="evaluation" hidden>
+              <h3>Evaluation vs. Reference</h3>
+              <div id="eval-grid" class="eval-grid"></div>
+              <div id="ref-compare" hidden>
+                <p class="hint" style="margin:.9rem 0 .2rem;">Reference steps</p>
+                <ol id="ref-steps"></ol>
+              </div>
+            </section>
+            <details id="markdown-wrap" hidden>
+              <summary>Generated recipe (Markdown)</summary>
+              <pre id="markdown-text"></pre>
+            </details>
+            <details id="raw-json-wrap">
+              <summary>Raw evidence JSON</summary>
+              <pre id="raw-json"></pre>
+            </details>
           </div>
           <figure>
             <video id="clip" controls playsinline preload="metadata" aria-label="Source cooking clip"></video>
@@ -96,13 +156,62 @@
     </div>
   </main>
   <script>
-    const recipes = /* RECIPE_DATA */ [];
+    const payload = /* RECIPE_DATA */ {};
+    const datasets = Array.isArray(payload)
+      ? { references: payload, runs: [] }
+      : { references: payload.references ?? [], runs: payload.runs ?? [] };
+
     const byId = id => document.getElementById(id);
     const search = byId("search");
+    const groupFilter = byId("group-filter");
     const clip = byId("clip");
     const duration = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+    const pct = value => value == null ? "—" : `${Math.round(value * 100)}%`;
     const measurementLabels = { cook_time: "Cook time", temperature: "Temperature" };
-    let selected = recipes.find(recipe => recipe.id === "the_perfect_fried_egg") ?? recipes[0];
+
+    let activeTab = "references";
+    const preferredRunGroups = ["multimodal-vlm", "multimodal-yolo", "multimodal", "pipeline", "benchmark/window"];
+    const groupRank = group => {
+      const idx = preferredRunGroups.indexOf(group);
+      return idx === -1 ? preferredRunGroups.length : idx;
+    };
+    const guessStatusLabels = {
+      confirmed: "confirmed",
+      below_min_hits: "below min hits",
+      low_confidence: "low confidence",
+    };
+    function isFryingOnlyRun(recipe) {
+      return recipe.kind === "run"
+        && !recipe.has_ingredient_detector
+        && !String(recipe.group ?? "").startsWith("multimodal")
+        && recipe.ingredients.length === 0
+        && (recipe.ingredient_guesses?.length ?? 0) === 0;
+    }
+    function formatGuess(guess) {
+      const src = String(guess.source ?? "visual").toUpperCase();
+      const hits = guess.frame_hits ?? 0;
+      const confText = guess.max_confidence == null ? "score n/a" : `${pct(guess.max_confidence)} max conf`;
+      let statusText = guessStatusLabels[guess.status] ?? guess.status;
+      if (guess.status === "below_min_hits" && guess.confirmed_hits != null) {
+        statusText = `${guess.confirmed_hits} above conf threshold, below min hits`;
+      }
+      return `${guess.label} · ${src} · ${confText} · ${hits} frame hit${hits === 1 ? "" : "s"}${statusText ? ` (${statusText})` : ""}`;
+    }
+    function pickDefaultRun(runs) {
+      for (const group of preferredRunGroups) {
+        const hit = runs.find(r => r.group === group && r.clip_id === "nick_digiovanni_fried_egg")
+          ?? runs.find(r => r.group === group);
+        if (hit) return hit;
+      }
+      return runs[0];
+    }
+    const selectedByTab = {
+      references: datasets.references.find(recipe => recipe.id === "the_perfect_fried_egg") ?? datasets.references[0],
+      runs: pickDefaultRun(datasets.runs),
+    };
+
+    byId("tab-references").textContent = `References (${datasets.references.length})`;
+    byId("tab-runs").textContent = `Model Runs (${datasets.runs.length})`;
 
     function item(text) {
       const element = document.createElement("li");
@@ -110,35 +219,12 @@
       return element;
     }
 
-    function showRecipe(recipe) {
-      byId("recipe").hidden = !recipe;
-      if (!recipe) {
-        clip.pause();
-        return;
-      }
-      byId("title").textContent = recipe.title;
-      byId("duration").textContent = `${duration.format(recipe.duration)} s source clip`;
-      byId("notes").textContent = recipe.notes ?? "";
-      byId("selection").hidden = !recipe.selected_steps && !recipe.selection_error;
-      byId("selected-steps").replaceChildren(...(recipe.selected_steps ?? []).map(item));
-      byId("selection-note").textContent = recipe.selection_error ? "Local model unavailable." :
-        recipe.selected_steps?.length ? "Selected from the full instructions below." : "No steps selected.";
-      byId("ingredients").replaceChildren(...recipe.ingredients.map(ingredient =>
-        item(ingredient.quantity ? `${ingredient.name} · ${ingredient.quantity}` : ingredient.name)
-      ));
-      byId("no-ingredients").hidden = recipe.ingredients.length > 0;
-      byId("no-steps").hidden = recipe.steps.length > 0;
-      clip.pause();
-      clip.hidden = !recipe.video;
-      byId("no-clip").hidden = Boolean(recipe.video);
-      if (recipe.video) clip.src = recipe.video;
-      else clip.removeAttribute("src");
-      clip.load();
-      byId("steps").replaceChildren(...recipe.steps.map(step => {
+    function renderSteps(container, steps, hasVideo) {
+      container.replaceChildren(...steps.map(step => {
         const row = item();
-        const label = document.createElement(recipe.video ? "button" : "span");
-        label.textContent = step.action;
-        if (recipe.video) {
+        const label = document.createElement(hasVideo ? "button" : "span");
+        label.textContent = step.instruction ?? step.action;
+        if (hasVideo) {
           label.type = "button";
           label.className = "seek";
           label.addEventListener("click", () => {
@@ -153,31 +239,260 @@
         row.append(label, range);
         return row;
       }));
+    }
+
+    function renderEvaluation(recipe) {
+      const section = byId("evaluation");
+      if (!recipe.evaluation) {
+        section.hidden = true;
+        return;
+      }
+      section.hidden = false;
+      const ev = recipe.evaluation;
+      const fry = ev.frying ?? {};
+      const cards = [
+        ["Frying IoU", fry.mean_iou == null ? "—" : fry.mean_iou.toFixed(2)],
+        ["FP seconds", fry.false_positive_seconds == null ? "—" : `${duration.format(fry.false_positive_seconds)} s`],
+        ["Localized steps", `${ev.localized_ordered_steps.matched}/${ev.localized_ordered_steps.reference} (pred ${ev.localized_ordered_steps.predicted})`],
+        ["Ingredients P / R", `${pct(ev.ingredients.precision)} / ${pct(ev.ingredients.recall)}`],
+        ["Actions P / R", `${pct(ev.actions.precision)} / ${pct(ev.actions.recall)}`],
+      ];
+      byId("eval-grid").replaceChildren(...cards.map(([name, val]) => {
+        const box = document.createElement("div");
+        box.className = "stat";
+        const label = document.createElement("span");
+        label.textContent = name;
+        const strong = document.createElement("strong");
+        strong.textContent = val;
+        box.append(label, strong);
+        return box;
+      }));
+      const refSteps = recipe.reference_steps ?? [];
+      byId("ref-compare").hidden = refSteps.length === 0;
+      renderSteps(byId("ref-steps"), refSteps, Boolean(recipe.video));
+    }
+
+    const CV_SOURCES = new Set(["yolo", "vlm", "visual", "cv"]);
+
+    function ingredientSources(recipe) {
+      const map = new Map();
+      const add = (name, src) => {
+        if (!name || !src) return;
+        const key = name.toLowerCase();
+        if (!map.has(key)) map.set(key, new Set());
+        map.get(key).add(String(src).toLowerCase());
+      };
+      for (const guess of recipe.ingredient_guesses ?? []) {
+        if (guess.status === "confirmed") add(guess.label, guess.source ?? "visual");
+      }
+      for (const ev of recipe.raw_evidence?.events ?? []) {
+        if (ev.kind === "ingredient") add(ev.label, ev.source ?? "visual");
+        else if (ev.kind === "quantity" && ev.ingredient) add(ev.ingredient, ev.source);
+      }
+      return map;
+    }
+
+    function showRecipe(recipe) {
+      byId("recipe").hidden = !recipe;
+      if (!recipe) {
+        clip.pause();
+        return;
+      }
+      byId("title").textContent = recipe.title;
+      const parts = [`${duration.format(recipe.duration)} s source clip`];
+      if (recipe.group) parts.push(recipe.group);
+      if (recipe.path) parts.push(recipe.path);
+      byId("duration").textContent = parts.join(" · ");
+      byId("notes").textContent = recipe.notes ?? "";
+      byId("selection").hidden = !recipe.selected_steps && !recipe.selection_error;
+      byId("selected-steps").replaceChildren(...(recipe.selected_steps ?? []).map(item));
+      byId("selection-note").textContent = recipe.selection_error ? "Local model unavailable." :
+        recipe.selected_steps?.length ? "Selected from the full instructions below." : "No steps selected.";
+      const confirmedByLabel = new Map();
+      for (const guess of recipe.ingredient_guesses ?? []) {
+        if (guess.status === "confirmed") {
+          const key = guess.label.toLowerCase();
+          if (!confirmedByLabel.has(key)) confirmedByLabel.set(key, guess);
+        }
+      }
+
+      const sourcesByIng = ingredientSources(recipe);
+      const isCvIngredient = ingredient => {
+        if (recipe.kind !== "run") return true;
+        const key = ingredient.name.toLowerCase();
+        if (confirmedByLabel.has(key)) return true;
+        const srcs = sourcesByIng.get(key);
+        return Boolean(srcs && [...srcs].some(s => CV_SOURCES.has(s)));
+      };
+
+      const cvIngredients = recipe.ingredients.filter(isCvIngredient);
+      const nonCvIngredients = recipe.ingredients.filter(i => !isCvIngredient(i));
+
+      const formatIngredient = ingredient => {
+        const parts = [ingredient.quantity ? `${ingredient.name} · ${ingredient.quantity}` : ingredient.name];
+        const key = ingredient.name.toLowerCase();
+        const match = confirmedByLabel.get(key);
+        if (match) {
+          const src = String(match.source ?? "visual").toUpperCase();
+          const confText = match.max_confidence == null ? "" : ` ${pct(match.max_confidence)} max conf,`;
+          parts.push(`(${src}${confText} ${match.frame_hits ?? 0} hits)`);
+        } else if (recipe.kind === "run") {
+          const srcs = [...(sourcesByIng.get(key) ?? [])].map(s => s.toUpperCase());
+          if (srcs.length) parts.push(`(${srcs.join(", ")})`);
+        }
+        return item(parts.join(" "));
+      };
+
+      byId("ingredients").replaceChildren(...cvIngredients.map(formatIngredient));
+      byId("non-cv-ingredients").replaceChildren(...nonCvIngredients.map(formatIngredient));
+      byId("non-cv-summary").textContent = `Non-CV ingredients (OCR / ASR) (${nonCvIngredients.length})`;
+      byId("non-cv-wrap").hidden = nonCvIngredients.length === 0;
+      byId("non-cv-wrap").open = false;
+
+      const unconfirmedGuesses = (recipe.ingredient_guesses ?? []).filter(g => g.status !== "confirmed");
+      byId("guesses").replaceChildren(...unconfirmedGuesses.map(guess => item(formatGuess(guess))));
+      byId("guesses-wrap").hidden = unconfirmedGuesses.length === 0;
+
+      const noIng = byId("no-ingredients");
+      noIng.hidden = cvIngredients.length > 0;
+      if (cvIngredients.length === 0) {
+        if (nonCvIngredients.length > 0) {
+          noIng.textContent = "No computer vision ingredients detected in this run. See non-CV (OCR / ASR) ingredients below.";
+        } else if (isFryingOnlyRun(recipe)) {
+          noIng.textContent = "Visual frying run only (no ingredient detector enabled). Switch to multimodal-vlm or multimodal-yolo to inspect ingredient detections and guesses.";
+        } else if (unconfirmedGuesses.length > 0) {
+          noIng.textContent = "No confirmed CV ingredients met the threshold; lower-confidence or single-frame guesses are listed below.";
+        } else if (recipe.kind === "run") {
+          const hasVisualFloor = Boolean(recipe.raw_evidence && "ingredient_guesses" in recipe.raw_evidence);
+          noIng.textContent = hasVisualFloor
+            ? "No ingredients or candidate guesses crossed the confidence floor in this run."
+            : "No computer vision ingredients detected in this run.";
+        } else {
+          noIng.textContent = "No ingredients recorded.";
+        }
+      }
+      byId("no-steps").hidden = recipe.steps.length > 0;
+      clip.pause();
+      clip.hidden = !recipe.video;
+      byId("no-clip").hidden = Boolean(recipe.video);
+      if (recipe.video) clip.src = recipe.video;
+      else clip.removeAttribute("src");
+      clip.load();
+      renderSteps(byId("steps"), recipe.steps, Boolean(recipe.video));
       const values = recipe.text_evidence.map(value =>
         item(`${value.ingredient ?? measurementLabels[value.kind]} · ${value.text}`)
       );
       byId("values").replaceChildren(...values);
       byId("measurements").hidden = values.length === 0;
+      renderEvaluation(recipe);
+      byId("markdown-wrap").hidden = !recipe.markdown;
+      byId("markdown-text").textContent = recipe.markdown ?? "";
+      byId("raw-json").textContent = JSON.stringify(recipe.raw_evidence ?? recipe, null, 2);
+    }
+
+    function renderBenchmark() {
+      const summary = payload.benchmark_summary;
+      const panel = byId("benchmark-panel");
+      if (activeTab !== "runs" || !summary) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const rows = Object.entries(summary).map(([mode, data]) => {
+        const o = data.overall;
+        const loc = o.localized_steps;
+        const tr = document.createElement("tr");
+        for (const cell of [
+          mode,
+          String(o.clips),
+          o.mean_ref_fry_iou == null ? "—" : o.mean_ref_fry_iou.toFixed(3),
+          `${loc.matched}/${loc.reference} (pred ${loc.predicted})`,
+          String(o.false_positive_spans),
+          `${duration.format(o.false_positive_seconds)} s`,
+        ]) {
+          const td = document.createElement("td");
+          td.textContent = cell;
+          tr.append(td);
+        }
+        return tr;
+      });
+      byId("benchmark-body").replaceChildren(...rows);
+    }
+
+    function refreshGroupOptions() {
+      const list = datasets[activeTab];
+      const groups = [...new Set(list.map(recipe => recipe.group).filter(Boolean))]
+        .sort((a, b) => groupRank(a) - groupRank(b) || a.localeCompare(b));
+      byId("group-filter-wrap").hidden = groups.length <= 1;
+      const current = groupFilter.value;
+      const allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = activeTab === "runs" ? `All runs (${list.length})` : `All splits (${list.length})`;
+      groupFilter.replaceChildren(allOpt, ...groups.map(group => {
+        const opt = document.createElement("option");
+        opt.value = group;
+        opt.textContent = `${group} (${list.filter(r => r.group === group).length})`;
+        return opt;
+      }));
+      groupFilter.value = groups.includes(current) ? current : "";
     }
 
     function update() {
+      const list = datasets[activeTab];
       const query = search.value.trim().toLowerCase();
-      const matches = recipes.filter(recipe =>
-        [recipe.title, ...recipe.ingredients.map(ingredient => ingredient.name)]
-          .some(text => text.toLowerCase().includes(query))
-      );
-      if (!matches.includes(selected)) selected = matches[0];
-      byId("empty").hidden = matches.length > 0;
+      const group = groupFilter.value;
+      const matches = list.filter(recipe => {
+        if (group && recipe.group !== group) return false;
+        if (!query) return true;
+        return [
+          recipe.title,
+          recipe.group ?? "",
+          recipe.path ?? "",
+          ...recipe.ingredients.map(i => i.name),
+          ...(recipe.ingredient_guesses ?? []).map(g => g.label),
+        ].some(text => text.toLowerCase().includes(query));
+      });
+      if (activeTab === "runs") {
+        matches.sort((a, b) =>
+          groupRank(a.group) - groupRank(b.group)
+          || String(a.group ?? "").localeCompare(String(b.group ?? ""))
+          || a.title.localeCompare(b.title)
+        );
+      }
+      if (!matches.includes(selectedByTab[activeTab])) selectedByTab[activeTab] = matches[0];
+      const selected = selectedByTab[activeTab];
+      const empty = byId("empty");
+      empty.textContent = list.length === 0 && activeTab === "runs"
+        ? "No extracted runs found under runs/. Run extract.py or benchmark.py, then regenerate the gallery."
+        : "No recipes match your search.";
+      empty.hidden = matches.length > 0;
       byId("recipes").replaceChildren(...matches.map(recipe => {
         const row = item();
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = recipe.title;
+        if (recipe.group) {
+          const sub = document.createElement("span");
+          sub.className = "item-sub";
+          const iouText = recipe.evaluation?.frying?.mean_iou != null
+            ? ` · IoU ${recipe.evaluation.frying.mean_iou.toFixed(2)}`
+            : "";
+          let ingNote = "";
+          if (recipe.kind === "run") {
+            const guessCount = (recipe.ingredient_guesses ?? []).length;
+            if (recipe.ingredients.length > 0) ingNote = ` · ${recipe.ingredients.length} ing`;
+            else if (guessCount > 0) ingNote = ` · ${guessCount} guess${guessCount === 1 ? "" : "es"}`;
+            else if (isFryingOnlyRun(recipe)) ingNote = " · frying-only";
+            else ingNote = " · 0 ing";
+          }
+          sub.textContent = `${recipe.group}${ingNote}${iouText}`;
+          button.append(sub);
+        }
         if (selected === recipe) button.setAttribute("aria-current", "true");
         button.addEventListener("click", () => {
           byId("recipes").querySelector("[aria-current]")?.removeAttribute("aria-current");
           button.setAttribute("aria-current", "true");
-          selected = recipe;
+          selectedByTab[activeTab] = recipe;
           showRecipe(recipe);
           byId("title").focus();
         });
@@ -185,6 +500,15 @@
         return row;
       }));
       showRecipe(selected);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      byId("tab-references").setAttribute("aria-selected", String(tab === "references"));
+      byId("tab-runs").setAttribute("aria-selected", String(tab === "runs"));
+      renderBenchmark();
+      refreshGroupOptions();
+      update();
     }
 
     clip.addEventListener("error", () => {
@@ -224,14 +548,17 @@
           status.textContent = "No recipe details found. Try a clip with clear English cooking instructions.";
           return;
         }
-        selected = {
+        const selected = {
+          kind: "upload", group: "Uploads",
           ...result,
           title: file.name.replace(/\.[^.]+$/, ""),
           video: URL.createObjectURL(file),
         };
-        recipes.unshift(selected);
+        datasets.runs.unshift(selected);
+        selectedByTab.runs = selected;
+        groupFilter.value = "";
         search.value = "";
-        update();
+        switchTab("runs");
         status.textContent = "Recipe added for this session.";
         byId("title").focus();
       } catch (error) {
@@ -240,9 +567,14 @@
         button.disabled = false;
       }
     });
+    byId("tab-references").addEventListener("click", () => switchTab("references"));
+    byId("tab-runs").addEventListener("click", () => switchTab("runs"));
     search.addEventListener("input", update);
-    if (recipes.length) update();
-    else {
+    groupFilter.addEventListener("change", update);
+
+    if (datasets.references.length || datasets.runs.length) {
+      switchTab(datasets.runs.length && !datasets.references.length ? "runs" : "references");
+    } else {
       byId("setup").hidden = false;
       search.disabled = true;
     }

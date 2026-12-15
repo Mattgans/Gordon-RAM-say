@@ -1,0 +1,116 @@
+{
+  "duration_seconds": 15.0,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "add",
+      "label": "Add maple syrup, cinnamon, salt, and cayenne to saucepan",
+      "start_seconds": 0.0,
+      "end_seconds": 7.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "maple syrup",
+      "start_seconds": 2.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "maple syrup",
+      "label": "1/3 cup",
+      "source": "ocr",
+      "start_seconds": 2.0,
+      "end_seconds": 4.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "cinnamon",
+      "start_seconds": 2.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "cinnamon",
+      "label": "1/2 tsp",
+      "source": "ocr",
+      "start_seconds": 3.0,
+      "end_seconds": 4.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "salt",
+      "start_seconds": 4.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "salt",
+      "label": "a pinch",
+      "source": "asr",
+      "start_seconds": 3.0,
+      "end_seconds": 4.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "cayenne",
+      "start_seconds": 5.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "action",
+      "action_id": "stir",
+      "label": "Add pecans and water, stir until caramelized",
+      "start_seconds": 7.0,
+      "end_seconds": 10.5
+    },
+    {
+      "kind": "ingredient",
+      "label": "pecans",
+      "start_seconds": 7.0,
+      "end_seconds": 8.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "pecans",
+      "label": "2 cups",
+      "source": "ocr",
+      "start_seconds": 7.0,
+      "end_seconds": 8.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "water",
+      "start_seconds": 8.0,
+      "end_seconds": 8.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "water",
+      "label": "1/2 tsp",
+      "source": "ocr",
+      "start_seconds": 8.0,
+      "end_seconds": 8.0
+    },
+    {
+      "kind": "action",
+      "action_id": "bake",
+      "label": "Bake at 350° for 10 min",
+      "start_seconds": 10.5,
+      "end_seconds": 13.5
+    },
+    {
+      "kind": "temperature",
+      "label": "350°",
+      "source": "ocr",
+      "start_seconds": 11.0,
+      "end_seconds": 12.0
+    },
+    {
+      "kind": "cook_time",
+      "label": "10 min",
+      "source": "ocr",
+      "start_seconds": 11.0,
+      "end_seconds": 12.0
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "duration_seconds": 59.233,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "add",
+      "label": "Combine pastry flour, granulated sugar, shortening, bread flour, salt, vanilla, eggs, milk, and baking powder",
+      "start_seconds": 3.0,
+      "end_seconds": 17.5
+    },
+    {
+      "kind": "ingredient",
+      "label": "pastry flour",
+      "start_seconds": 3.0,
+      "end_seconds": 5.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "pastry flour",
+      "label": "2 cups",
+      "source": "ocr",
+      "start_seconds": 3.0,
+      "end_seconds": 5.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "sugar",
+      "start_seconds": 6.0,
+      "end_seconds": 7.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "sugar",
+      "label": "2 cups",
+      "source": "ocr",
+      "start_seconds": 6.0,
+      "end_seconds": 7.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "shortening",
+      "start_seconds": 8.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "shortening",
+      "label": "2 cups",
+      "source": "ocr",
+      "start_seconds": 8.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "bread flour",
+      "start_seconds": 11.0,
+      "end_seconds": 13.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "bread flour",
+      "label": "2 cups",
+      "source": "ocr",
+      "start_seconds": 11.0,
+      "end_seconds": 13.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "salt",
+      "start_seconds": 14.0,
+      "end_seconds": 17.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "vanilla",
+      "start_seconds": 14.0,
+      "end_seconds": 17.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "egg",
+      "start_seconds": 14.0,
+      "end_seconds": 17.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "milk",
+      "start_seconds": 14.0,
+      "end_seconds": 17.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "baking powder",
+      "start_seconds": 14.0,
+      "end_seconds": 17.0
+    },
+    {
+      "kind": "action",
+      "action_id": "mix",
+      "label": "Mix all together",
+      "start_seconds": 17.5,
+      "end_seconds": 21.5
+    },
+    {
+      "kind": "action",
+      "action_id": "roll",
+      "label": "Roll the dough out",
+      "start_seconds": 21.5,
+      "end_seconds": 30.5
+    },
+    {
+      "kind": "action",
+      "action_id": "cut",
+      "label": "Cut cookies with cookie cutters",
+      "start_seconds": 30.5,
+      "end_seconds": 35.5
+    },
+    {
+      "kind": "action",
+      "action_id": "place",
+      "label": "Place cookies on a cookie sheet",
+      "start_seconds": 35.5,
+      "end_seconds": 40.5
+    },
+    {
+      "kind": "action",
+      "action_id": "bake",
+      "label": "Bake at 350 for 10-15 mins",
+      "start_seconds": 40.5,
+      "end_seconds": 46.0
+    },
+    {
+      "kind": "temperature",
+      "label": "350",
+      "source": "ocr",
+      "start_seconds": 41.0,
+      "end_seconds": 45.0
+    },
+    {
+      "kind": "cook_time",
+      "label": "10-15 mins",
+      "source": "ocr",
+      "start_seconds": 41.0,
+      "end_seconds": 45.0
+    }
+  ]
+}

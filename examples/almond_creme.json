@@ -1,0 +1,103 @@
+{
+  "duration_seconds": 15.0,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "add",
+      "label": "Add almonds, water, maple syrup, vanilla extract, coconut oil, and salt to blender",
+      "start_seconds": 0.0,
+      "end_seconds": 10.6
+    },
+    {
+      "kind": "ingredient",
+      "label": "almonds",
+      "start_seconds": 2.0,
+      "end_seconds": 4.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "almonds",
+      "label": "1 cup",
+      "source": "asr",
+      "start_seconds": 2.0,
+      "end_seconds": 3.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "water",
+      "start_seconds": 4.0,
+      "end_seconds": 5.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "water",
+      "label": "1/2 cup",
+      "source": "asr",
+      "start_seconds": 4.0,
+      "end_seconds": 5.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "maple syrup",
+      "start_seconds": 6.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "maple syrup",
+      "label": "1 tbsp",
+      "source": "ocr",
+      "start_seconds": 6.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "vanilla extract",
+      "start_seconds": 7.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "vanilla extract",
+      "label": "1 tsp",
+      "source": "ocr",
+      "start_seconds": 7.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "coconut oil",
+      "start_seconds": 8.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "coconut oil",
+      "label": "1 tbsp",
+      "source": "ocr",
+      "start_seconds": 8.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "ingredient",
+      "label": "salt",
+      "start_seconds": 10.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "quantity",
+      "ingredient": "salt",
+      "label": "a pinch",
+      "source": "asr",
+      "start_seconds": 9.5,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "action",
+      "action_id": "blend",
+      "label": "Blend on high until creamy",
+      "start_seconds": 10.6,
+      "end_seconds": 14.5
+    }
+  ]
+}
