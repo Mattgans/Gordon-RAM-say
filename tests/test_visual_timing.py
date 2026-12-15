@@ -1,10 +1,21 @@
 import unittest
 
 from gordon_ramsay.evaluate import evaluate
+from gordon_ramsay.experiment import variants
 from gordon_ramsay.visual import frying_spans, temporal_frying_spans
 
 
 class VisualTimingTests(unittest.TestCase):
+    def test_frying_needs_overlapping_egg_and_ingredient_needs_two_frames(self):
+        egg = dict(kind="ingredient", label="egg", start_seconds=2, end_seconds=2)
+        pasta = dict(kind="ingredient", label="pasta", start_seconds=5, end_seconds=6)
+        early = dict(kind="action", action_id="fry", start_seconds=1, end_seconds=3)
+        late = dict(early, start_seconds=4, end_seconds=8)
+        result = variants([egg, pasta, early, late], [], [])
+        self.assertEqual(result["yolo"], [egg, pasta])
+        self.assertEqual(result["repeated"], [pasta])
+        self.assertEqual(result["gated"], [pasta, early])
+
     def test_temporal_spans_extend_near_clear_detections_only(self):
         candidates = list(range(10))
         self.assertEqual(list(temporal_frying_spans(candidates, [5])), [])

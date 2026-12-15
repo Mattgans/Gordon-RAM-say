@@ -43,12 +43,13 @@ def _action_ids(recipe):
 
 
 def _action_id(step):
-    return step.get("action_id", step["action"]).casefold()
+    return (step.get("action_id") or step["action"]).casefold()
 
 
-def _localizes_action(predicted, reference):
+def action_iou(predicted, reference):
+    """Return temporal overlap for equal action IDs with nonempty spans."""
     if _action_id(predicted) != _action_id(reference):
-        return False
+        return 0.0
     start = max(predicted["start_seconds"], reference["start_seconds"])
     end = min(predicted["end_seconds"], reference["end_seconds"])
     intersection = max(0, end - start)
@@ -57,7 +58,11 @@ def _localizes_action(predicted, reference):
         + reference["end_seconds"] - reference["start_seconds"]
         - intersection
     )
-    return union > 0 and intersection / union >= 0.5
+    return intersection / union if union > 0 else 0.0
+
+
+def _localizes_action(predicted, reference):
+    return action_iou(predicted, reference) >= 0.5
 
 
 def _measurements(recipe):

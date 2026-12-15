@@ -1,6 +1,6 @@
 [
   {
-    "video": "Short Videos/3 levels of fried eggs shorts.mp4",
+    "video": "Short Videos/Eggs/3 levels of fried eggs shorts.mp4",
     "reference": "examples/three_levels_fried_eggs.json",
     "split": "challenge",
     "preview_spans_seconds": [
@@ -12,7 +12,7 @@
     "notes": "Three demonstrations. Later shots of the first and second eggs show serving or the result."
   },
   {
-    "video": "Short Videos/how to make the perfect sunny side up egg, every darn time breakfast kitchentips eggs.mp4",
+    "video": "Short Videos/Eggs/how to make the perfect sunny side up egg, every darn time breakfast kitchentips eggs.mp4",
     "reference": "examples/sunny_side_up_griddle.json",
     "split": "development",
     "preview_spans_seconds": [
@@ -24,14 +24,14 @@
     "notes": "Two eggs overlap on the griddle. The fry interval covers the continuous cooking segment."
   },
   {
-    "video": "Short Videos/How to make the Perfect Sunnyside eggs ৷ Sunny Side Up Eggs।.mp4",
+    "video": "Short Videos/Eggs/How to make the Perfect Sunnyside eggs ৷ Sunny Side Up Eggs।.mp4",
     "reference": "examples/sunny_side_up_pour.json",
     "split": "test",
     "preview_spans_seconds": [],
     "notes": "Egg white enters the pan before the yolk. The fry interval begins when the white contacts the pan."
   },
   {
-    "video": "Short Videos/Over-Medium Egg!.mp4",
+    "video": "Short Videos/Eggs/Over-Medium Egg!.mp4",
     "reference": "examples/over_medium_egg.json",
     "split": "test",
     "preview_spans_seconds": [
@@ -43,14 +43,14 @@
     "notes": "The first side ends when the egg is lifted to turn. The second side is included in the flip step."
   },
   {
-    "video": "Short Videos/Sunny Side Up Egg without Oil eggs sunnysideupegg healthycooking shortvideo.mp4",
+    "video": "Short Videos/Eggs/Sunny Side Up Egg without Oil eggs sunnysideupegg healthycooking shortvideo.mp4",
     "reference": "examples/sunny_side_up_no_oil.json",
     "split": "development",
     "preview_spans_seconds": [],
     "notes": "Water is added and the pan is covered. The visible cooking interval includes the covered phase."
   },
   {
-    "video": "Short Videos/The Trick to PERFECT Sunny Side Up Eggs Not What You Think!.mp4",
+    "video": "Short Videos/Eggs/The Trick to PERFECT Sunny Side Up Eggs Not What You Think!.mp4",
     "reference": "examples/sunny_side_up_trick.json",
     "split": "development",
     "preview_spans_seconds": [
@@ -62,21 +62,21 @@
     "notes": "The main demonstration cuts to a finished in-pan close-up at about 12 s. The cooking endpoint beyond the cut is unknown."
   },
   {
-    "video": "Short Videos/🍳 How to Cook the Perfect Sunny Side Up Egg.mp4",
+    "video": "Short Videos/Eggs/🍳 How to Cook the Perfect Sunny Side Up Egg.mp4",
     "reference": "examples/sunny_side_up_butter.json",
     "split": "challenge",
     "preview_spans_seconds": [],
     "notes": "The clip ends with the egg in the pan. The end of frying is off camera."
   },
   {
-    "video": "Short Videos/🍳 Perfect Sunny Side Up Eggs Breakfast Goals 🌞✨Eggs Breakfast Cooking SunnySideUp Foodie.mp4",
+    "video": "Short Videos/Eggs/🍳 Perfect Sunny Side Up Eggs Breakfast Goals 🌞✨Eggs Breakfast Cooking SunnySideUp Foodie.mp4",
     "reference": "examples/sunny_side_up_breakfast_goals.json",
     "split": "challenge",
     "preview_spans_seconds": [],
     "notes": "The clip ends with the eggs still in the pan. The end of frying is off camera."
   },
   {
-    "video": "Short Videos/🍳 The Perfect Sunny Side Up Egg! Golden, Crispy _ Satisfying Egg ASMR 🤤✨ anotherbrokenegg.mp4",
+    "video": "Short Videos/Eggs/🍳 The Perfect Sunny Side Up Egg! Golden, Crispy _ Satisfying Egg ASMR 🤤✨ anotherbrokenegg.mp4",
     "reference": "examples/sunny_side_up_asmr.json",
     "split": "test",
     "preview_spans_seconds": [],

@@ -1,4 +1,4 @@
-"""Sample timestamped frames from a short, constant-frame-rate video."""
+"""Sample timestamped frames from a constant-frame-rate video."""
 
 import argparse
 import json
@@ -23,9 +23,6 @@ def sampled_video(path, interval_seconds=0.5):
         count = capture.get(cv2.CAP_PROP_FRAME_COUNT)
         if not (isfinite(fps) and isfinite(count) and fps > 0 and count >= 1):
             raise ValueError("Video needs valid frame-rate and frame-count metadata")
-        if count / fps >= 60:
-            raise ValueError("Expected a cooking clip shorter than 60 seconds")
-
         yield count / fps, _read_samples(capture, fps, int(count), interval_seconds)
     finally:
         capture.release()

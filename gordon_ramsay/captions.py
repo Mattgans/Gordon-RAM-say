@@ -21,7 +21,8 @@ _AMOUNT_UNIT = r"(?:cups?|tablespoons?|teaspoons?|tbsp|tsp|grams?|g|kg|ml|ounces
 _COMMAND = re.compile(
     r"(?:(?:^|(?<=[.!?]))\s*(?:and\s+)?(?:then\s+)?"
     r"|\b(?:cue|time|ready|going|want)\s+to\s+)"
-    r"(?P<instruction>(?P<verb>crack|fry|flip|chop|mix|pour|plate)\s+[^.!?]+)",
+    r"(?P<instruction>(?P<verb>crack|fry|flip|chop|mix|pour|plate|add|bake|boil|"
+    r"cook|cut|drain|heat|knead|roast|season|serve|simmer|stir|whisk)\s+[^.!?]+)",
     re.IGNORECASE,
 )
 

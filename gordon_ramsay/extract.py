@@ -24,6 +24,7 @@ def _event_key(event):
 def extract_evidence(
     path, interval_seconds, *, reader=None, detector=None, speech=None,
     visual_fry=False, respect_shot_cuts=False, temporal_fry=False, ingredients=(),
+    ocr_size=960,
 ):
     """Run configured adapters in a single pass over the sampled frames."""
     import cv2
@@ -54,6 +55,8 @@ def extract_evidence(
                 result = detector.predict(image, verbose=False)[0]
                 for class_id in result.boxes.cls.tolist():
                     label = result.names[int(class_id)].casefold()
+                    if label == "egg (food)" and "egg" in names:
+                        label = "egg"
                     if label in names:
                         observed.append({
                             "kind": "ingredient",
@@ -64,7 +67,7 @@ def extract_evidence(
                         })
             if reader is not None:
                 height, width = image.shape[:2]
-                scale = min(1.0, 960 / max(height, width))
+                scale = min(1.0, ocr_size / max(height, width))
                 resized = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
                 lines = reader.readtext(resized, detail=0)
                 observed.extend(caption_events(lines, timestamp, ingredients))

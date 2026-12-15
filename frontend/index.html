@@ -40,6 +40,11 @@
     figure { margin: 0; }
     video { display: block; width: 100%; aspect-ratio: 4 / 5; background: var(--green); border-radius: .75rem; }
     figcaption { margin-top: .6rem; }
+    #upload { margin-bottom: 1.6rem; }
+    #upload input[type="checkbox"] { width: auto; }
+    #upload button { border: 0; border-radius: .3rem; background: var(--green); color: var(--paper); padding: .55rem .8rem; cursor: pointer; }
+    #upload button:disabled { opacity: .65; cursor: wait; }
+    #upload-status { margin-bottom: 0; }
     @media (max-width: 850px) { .detail { grid-template-columns: 1fr; } video { max-width: 23rem; } }
     @media (max-width: 600px) { .gallery { grid-template-columns: 1fr; } #recipes { max-height: 12rem; } }
   </style>
@@ -53,6 +58,19 @@
     <p id="setup" hidden>Run <code>python -m gordon_ramsay.gallery</code>, then open <code>runs/recipe-gallery.html</code> in your browser.</p>
     <div class="gallery">
       <nav aria-label="Recipes">
+        <form id="upload">
+          <label for="video-file">Upload a cooking video</label>
+          <input id="video-file" type="file" accept="video/*,.mkv,.avi" required>
+          <label for="vision">Visual analysis</label>
+          <select id="vision" style="width:100%;font:inherit;padding:.45rem;margin-bottom:.8rem">
+            <option value="">Speech only</option>
+            <option value="color">Egg frying · color</option>
+            <option value="egg">Egg · research model</option>
+            <option value="pasta">Pasta · research model</option>
+          </select>
+          <button id="generate" type="submit">Generate recipe</button>
+          <p id="upload-status" class="hint" role="status">English narration · Up to 250 MB</p>
+        </form>
         <label for="search">Find a recipe</label>
         <input id="search" type="search" placeholder="Search by title or ingredient">
         <ul id="recipes"></ul>
@@ -63,6 +81,7 @@
         <p class="meta" id="duration"></p>
         <div class="detail">
           <div>
+            <section id="selection" hidden><h3>Model-selected steps</h3><p class="hint" id="selection-note"></p><ol id="selected-steps"></ol></section>
             <section><h3>Ingredients</h3><ul id="ingredients"></ul><p class="hint" id="no-ingredients" hidden>No ingredients recorded.</p></section>
             <section><h3>Steps</h3><ol id="steps"></ol><p class="hint" id="no-steps" hidden>No cooking steps recorded.</p></section>
             <section id="measurements" hidden><h3>Recorded measurements</h3><ul id="values"></ul></section>
@@ -100,6 +119,10 @@
       byId("title").textContent = recipe.title;
       byId("duration").textContent = `${duration.format(recipe.duration)} s source clip`;
       byId("notes").textContent = recipe.notes ?? "";
+      byId("selection").hidden = !recipe.selected_steps && !recipe.selection_error;
+      byId("selected-steps").replaceChildren(...(recipe.selected_steps ?? []).map(item));
+      byId("selection-note").textContent = recipe.selection_error ? "Local model unavailable." :
+        recipe.selected_steps?.length ? "Selected from the full instructions below." : "No steps selected.";
       byId("ingredients").replaceChildren(...recipe.ingredients.map(ingredient =>
         item(ingredient.quantity ? `${ingredient.name} · ${ingredient.quantity}` : ingredient.name)
       ));
@@ -166,6 +189,56 @@
 
     clip.addEventListener("error", () => {
       if (clip.hasAttribute("src")) byId("no-clip").hidden = false;
+    });
+    byId("upload").addEventListener("submit", async event => {
+      event.preventDefault();
+      const file = byId("video-file").files[0];
+      const button = byId("generate");
+      const status = byId("upload-status");
+      if (!file || file.size === 0 || file.size > 250 * 1024 * 1024) {
+        status.textContent = "Choose a nonempty video under 250 MB.";
+        return;
+      }
+      if (location.protocol === "file:") {
+        status.textContent = "Run python -m gordon_ramsay.server and open http://127.0.0.1:8765/ to upload.";
+        return;
+      }
+      status.textContent = "Analyzing video. Longer clips can take a few minutes.";
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/recipe", {
+          method: "POST",
+          headers: {
+            "X-Recipe-Upload": "1",
+            "X-Egg-Detection": byId("vision").value === "color" ? "1" : "0",
+            "X-Vision": ["egg", "pasta"].includes(byId("vision").value) ? byId("vision").value : "",
+          },
+          body: file,
+        });
+        if (!response.headers.get("Content-Type")?.includes("application/json")) {
+          throw new Error("Start the upload server with python -m gordon_ramsay.server.");
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        if (!result.steps.length && !result.ingredients.length && !result.text_evidence.length) {
+          status.textContent = "No recipe details found. Try a clip with clear English cooking instructions.";
+          return;
+        }
+        selected = {
+          ...result,
+          title: file.name.replace(/\.[^.]+$/, ""),
+          video: URL.createObjectURL(file),
+        };
+        recipes.unshift(selected);
+        search.value = "";
+        update();
+        status.textContent = "Recipe added for this session.";
+        byId("title").focus();
+      } catch (error) {
+        status.textContent = error instanceof TypeError ? "Could not reach the upload server." : error.message;
+      } finally {
+        button.disabled = false;
+      }
     });
     search.addEventListener("input", update);
     if (recipes.length) update();

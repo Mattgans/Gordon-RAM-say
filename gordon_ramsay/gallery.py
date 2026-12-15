@@ -7,9 +7,7 @@ from urllib.parse import quote
 from .recipe import build_recipe
 
 
-def main():
-    root = Path(__file__).resolve().parents[1]
-    examples = root / "examples"
+def video_index(examples):
     manifest = examples / "fried_egg_video_split.json"
     videos = {
         entry["reference"]: entry
@@ -21,8 +19,16 @@ def main():
         "nick_digiovanni_fried_egg": "How To Fry The Perfect Egg NickDiGiovanni",
         "the_perfect_fried_egg": "The Perfect Fried Egg",
     }.items():
-        videos[f"examples/{name}.json"] = {"video": f"Short Videos/{video}.mp4"}
+        videos[f"examples/{name}.json"] = {"video": f"Short Videos/Eggs/{video}.mp4"}
 
+    return videos
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    examples = root / "examples"
+    manifest = examples / "fried_egg_video_split.json"
+    videos = video_index(examples)
     recipes = []
     for path in sorted(examples.glob("*.json")):
         if path == manifest:

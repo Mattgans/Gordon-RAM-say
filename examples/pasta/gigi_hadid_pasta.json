@@ -1,0 +1,61 @@
+{
+  "duration_seconds": 11.966666666666667,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "add_aromatics",
+      "label": "Add chopped onion to the pan",
+      "source": "visual",
+      "start_seconds": 4.0,
+      "end_seconds": 5.0
+    },
+    {
+      "kind": "action",
+      "action_id": "cook_sauce",
+      "label": "Stir the chopped red ingredients and onion",
+      "source": "visual",
+      "start_seconds": 5.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "action",
+      "action_id": "stir_sauce",
+      "label": "Stir the creamy orange sauce",
+      "source": "visual",
+      "start_seconds": 6.0,
+      "end_seconds": 7.0
+    },
+    {
+      "kind": "action",
+      "action_id": "season",
+      "label": "Sprinkle red seasoning into the sauce",
+      "source": "visual",
+      "start_seconds": 7.0,
+      "end_seconds": 8.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_liquid",
+      "label": "Pour liquid into the sauce",
+      "source": "visual",
+      "start_seconds": 8.0,
+      "end_seconds": 9.0
+    },
+    {
+      "kind": "action",
+      "action_id": "stir_sauce",
+      "label": "Stir the sauce",
+      "source": "visual",
+      "start_seconds": 9.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_pasta",
+      "label": "Add penne to the sauce",
+      "source": "visual",
+      "start_seconds": 10.0,
+      "end_seconds": 11.0
+    }
+  ]
+}

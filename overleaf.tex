@@ -1,0 +1,203 @@
+% OVERLEAF: Paste this entire file into main.tex in the CVPR author kit.
+% https://github.com/cvpr-org/author-kit
+% Also compiles in a blank project using a two-column article fallback.
+% Upload ablation.pdf and timelines.pdf beside main.tex to show the plots.
+% Search for TODO and EDIT. Check length after compiling in the actual template.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\IfFileExists{cvpr.sty}{\usepackage[pagenumbers]{cvpr}}{\usepackage[margin=0.8in]{geometry}}
+\usepackage{graphicx,amsmath,booktabs}
+\usepackage[breaklinks,hidelinks]{hyperref}
+\def\confName{CS 543 / ECE 549}
+\def\confYear{2026}
+\setlength{\emergencystretch}{2em}
+\graphicspath{{./}{runs/experiment/localization/}}
+% TODO: Replace the line below with \newcommand{\demo}{\url{YOUR-VIDEO-URL}}
+\newcommand{\demo}{\textit{Demonstration video link pending.}}
+\newcommand{\resultfigure}[2]{%
+  \begin{figure*}[t]\centering
+  \IfFileExists{#1}{\includegraphics[width=0.92\textwidth]{#1}}{%
+    \IfFileExists{runs/experiment/localization/#1}{\includegraphics[width=0.92\textwidth]{runs/experiment/localization/#1}}{%
+      \fbox{\parbox[c][0.65in][c]{0.9\textwidth}{\centering Upload \texttt{#1} beside \texttt{main.tex}.}}}}
+  \caption{#2}
+  \end{figure*}}
+\title{Gordon RAMsay: Localizing Cooking Actions in Short-Form Recipe Videos}
+\author{Eric Liu \qquad Matthew Shang\\
+University of Illinois Urbana-Champaign\\
+CS 543 / ECE 549, Fall 2026\\
+{\tt\small ericl8 \qquad mshang4}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Short cooking videos often show the result before the first instruction. A system that recognizes an egg throughout such a video can still assign the cooking step to the wrong shot. We study this distinction through egg-frying localization, then measure its effect on video-to-recipe extraction. We compare eight visual methods on 933 samples from 18 clips, including a class-balanced linear model with frozen vision-language features, color cues and residual motion. A fixed transition cost reduces 65 predicted intervals to 20 and raises segment F1 from 0.253 to 0.706 with the same frame classifier. The original color detector performs better on three designated test clips. A separate five-video transfer check finds the single annotated frying event. Better localization leaves ordered recipe matches unchanged at 16 of 100. These results distinguish the value of temporal consistency for navigation from the broader problem of recovering a usable recipe.
+\end{abstract}
+\section{Introduction}
+A viewer following a cooking short has to recover at least three kinds of information: what enters the dish, what the cook does, and how long the action should take. The evidence often appears at different times. A narrator can describe the second side while the first is visible. A title can show a finished dish before a raw ingredient appears. A thirty-second edit can compress minutes of cooking. Our system keeps the video clock separate from explicit recipe durations, and links instructions back to the observations that support them.
+
+Our minimum task is to identify the ingredient and locate one cooking action in a simple recipe with at most three ingredients. We chose first-side egg frying because its appearance changes over time, its endpoint can be ambiguous and the same food is recognizable before and after the target interval. An early preview is a particularly demanding negative example. A correct food label can accompany an incorrect action label.
+
+We ask three questions. First, do scene descriptions add information beyond a hand-designed yolk and pan detector? Second, do motion features and explicit penalties for changing state help locate complete actions? Third, how much of that improvement survives when a recipe builder merges visual, text and speech evidence? We also test pasta preparation, where several instructions may occur in fewer than ten seconds.
+
+% EDIT: Compare the assumptions in these papers with jump cuts in the clips.
+\section{Related work}
+YouCook2 pairs procedural descriptions with temporal boundaries in instructional video [1]. Our clips pose a related problem with short edits and frequent presentation shots. CLIP aligns visual features with natural-language descriptions [2]. We use its similarities as a compact representation and compare them with direct prompt classification. MS-TCN addresses over-segmentation through temporal refinement and a smoothing loss [3]. With few annotated clips, we instead use a two-state sequence objective that can be solved exactly and inspected interval by interval. Our experiments compare methods on the same local footage. Published benchmark scores use different labels and protocols.
+
+\section{Data and evaluation design}
+\subsection{What counts as frying?}
+The primary collection contains 13 egg clips and five pasta clips. Twelve egg clips contain at least one annotated first-side frying interval. One shows only a plated egg. The three-demonstration clip contributes three positive intervals, bringing the total to 14. All five pasta clips are negatives for this specific action. They include yellow food, reflective pans, boiling liquid and other cues that can confuse a color detector.
+
+We use half-open intervals from the reference files. Egg contact with the pan begins the target where visible. Lifting an egg to flip it can end the first side even if the second side continues cooking. Covered cooking counts when included in the annotation. Edits can hide the true endpoint. In the butter and breakfast clips, the final visible frame limits the observable interval. The task is to recover what is shown. We cannot infer elapsed real-world cooking time from the number of visible frames.
+
+\begin{table*}[t]\centering
+\begin{tabular}{lrrl}
+\toprule
+Subset & Clips & Samples & Role in the evaluation \\
+\midrule
+Original egg examples & 4 & 309 & Earlier detector development \\
+Development eggs & 3 & 117 & Griddle, water, preview edits \\
+Challenge eggs & 3 & 158 & Multiple actions or cropped endings \\
+Pasta & 5 & 253 & Negative controls and pasta study \\
+Designated egg test & 3 & 96 & Pour, flip and plated-only control \\
+\midrule
+Primary total & 18 & 933 & Two samples per second \\
+Separate transfer check & 5 & 305 & Four negatives and one positive \\
+\bottomrule
+\end{tabular}
+\caption{Video-level splits for the primary study and separate transfer check.}
+\end{table*}
+
+\subsection{Keeping videos together}
+Adjacent frames can contain nearly identical backgrounds, utensils and hands. We assign all frames of a clip to the same side of a split. The three designated egg test clips remain outside every fit. For their predictions, we train on 837 frames from the remaining 15 clips. Each of those 15 also receives an out-of-fold prediction by training on the other 14, giving 718--819 training frames per fit. The pooled comparison uses one prediction per input clip. It combines these two evaluation settings, so we also report the designated test subset separately.
+
+The project team had seen the primary clips during development. Prompts, thresholds and annotation choices reflect this familiarity. Holding out frames from fitting controls one source of leakage but cannot undo those design decisions. We therefore froze the classifier and tested it on five additional videos from the team's testing branch. These clips were outside the original 18-video comparison. They cover candied pecans, almond cream, a pork belly sandwich, crab dip and sugar cookies. Only the sandwich includes the target action.
+
+\subsection{Reference quality}
+The pasta set contains 60 action labels derived from AI-assisted review of sampled frames, at roughly one-second intervals and two seconds for Bolognese. Two point observations have no duration. The action vocabulary separates fine distinctions such as heating a pan and cooking sauce. Ingredient lists are partial and clip-level. Only five explicit measurement references appear in the pooled evaluation. We report agreement with these references and avoid treating an absent annotation as proof that a prediction is physically impossible.
+
+\section{Visual methods}
+\subsection{Appearance and scene context}
+The color detector crops the center of the image, resizes it to $160\times192$ and converts it to HSV. Connected components of yellow-orange pixels are candidate yolks. A component must cover between 0.5 and 12 percent of the crop and fill at least 40 percent of its bounding rectangle. Within a padded neighborhood the strong cue requires a white fraction of at least 0.10 and a dark fraction of at least 0.25. This encodes an expectation of white around a yolk in a dark pan.
+
+The basic detector groups observations across gaps of up to three seconds and requires three observations spanning two seconds. A second variant admits weaker white and shading evidence around repeated strong detections. It extends the interval at most two seconds past the first and last supporting anchors. This can recover early translucent whites, but can also join unrelated shots.
+
+For each half-second sample we compute a frozen CLIP ViT-B/32 image embedding. We normalize image and text vectors and take their dot products. Seven prompts describe an egg frying on a stove, eggs cooking on a griddle, a plated egg, cracking an egg into a bowl, an empty pan, pasta cooking and a presenter. The direct baseline assigns frying when either of the first two prompts wins. The learned variant retains all seven scores. A close contest between a plated egg and a frying pan can then be distinguished from a confident frying prediction.
+
+\subsection{Motion and the learned classifier}
+We append strong and weak color indicators, then two measurements from successive $96\times128$ grayscale images. One is the mean absolute brightness difference divided by 255. The other uses dense Farneb\"ack flow [4]. For a pixel $p$ and flow field $u_t$, the feature is
+\[
+ m_t=\mathop{\rm median}_{p}\left\|u_t(p)-\mathop{\rm median}_{q}u_t(q)\right\|_2 .
+\]
+The inner median is componentwise. Removing it reduces the effect of a uniform camera translation. Rotation, zoom and a hand covering most of the crop can still dominate the residual. At the first frame both motion measurements are zero.
+
+The full representation has eleven inputs. We standardize each using only training frames and give constant features unit scale. A linear score $s_t=w^Tx_t+b$ is fitted by minimizing
+\[
+ \begin{gathered}
+ \sum_t a_t(y_t-s_t)^2+0.1\|w\|_2^2,\\
+ y_t\in\{-1,+1\},\qquad a_t=1/(2n_{y_t}).
+ \end{gathered}
+\]
+Here $n_{y_t}$ counts frames of the corresponding class in that fit. Each class contributes half the total weight. We center the standardized vectors by their weighted mean and solve the regularized normal equations with an unpenalized intercept. CLIP remains frozen. The continuous scores provide signed support for the next stage. Their magnitudes are not calibrated probabilities.
+
+\subsection{Why compare feature subsets?}
+Adding color tests whether a small geometric prior helps distinguish visually similar scenes. Adding flow tests whether motion carries evidence about cooking after accounting for food appearance. Changing only the decoder holds the input features and regression coefficients fixed. This last comparison isolates the effect of a sequence decision from that of learning a new representation.
+
+\section{Temporal inference and localization results}
+An independent frame classifier can turn a single occlusion into two cooking steps. We choose signs $z_t$ jointly to maximize
+\[
+ \sum_{t=1}^{T}z_ts_t-\sum_{t=2}^{T}\lambda_t\mathbf{1}[z_t\ne z_{t-1}].
+\]
+For each possible state $k$, store the best score ending in that state:
+\[
+ V_t(k)=ks_t+\max\{V_{t-1}(k),V_{t-1}(-k)-\lambda_t\}.
+\]
+Backtracking gives the optimal sequence in linear time. We compare a fixed cost of 0.6 with $0.6\max(0,1-D_t/55)$, where $D_t$ is the unnormalized grayscale difference. The cutoff comes from the existing shot detector. The second rule permits a cheap transition at a large visual change. Both use future evidence and are designed for recorded video.
+
+We compute frame F1 as $2TP/(2TP+FP+FN)$. Temporal intersection over union (IoU) divides shared time by the duration covered by either interval. Mean best IoU averages each reference's best overlap, assigning zero to a miss. It can reuse a prediction. Segment F1 instead requires one-to-one ordered matching at IoU of at least 0.5. It penalizes extra fragments, including those on negative clips.
+
+\resultfigure{ablation.pdf}{Pooled results across 18 videos. The final two rows use the same eleven features and different penalties. Each is compared with the independent motion row.}
+
+The independent classifier with motion produced 65 intervals and ten matches. Fixed-cost decoding produced 20 intervals and twelve matches. Its segment precision was $12/20=0.60$, recall was $12/14=0.857$, and F1 was 0.706. Its two false-triggered negative videos were the plated egg and creamy fettuccine. The color baseline triggered on only one negative. Adding motion alone reduced frame F1 from 0.746 to 0.737. The cut-aware decoder produced 33 intervals, eleven matches and segment F1 of 0.468.
+
+We drew 10,000 paired bootstrap samples of 18 videos with replacement using seed 543. The central 95 percent interval for the fixed-cost frame F1 gain over temporal color was 0.015 to 0.306. Against the same classifier without decoding it was 0.006 to 0.092. These intervals describe sensitivity to video composition conditional on fitted predictions. They omit uncertainty from retraining and annotation.
+
+\section{What the visual errors look like}
+\resultfigure{timelines.pdf}{The dashed cursor marks the accompanying frame. An empty row means no interval was detected. The spaghetti clip contains no egg-frying reference.}
+On the three-demonstration clip, temporal color merged evidence across cuts, predicting 18.5--38.5 seconds for a reference of 28--31 seconds. The fixed decoder predicted 27.5--30.5 seconds. It matched all three demonstrations. The cut-aware decoder split the first action at a brightness change. This suggests that a low switch penalty can make an occlusion look like a step boundary.
+
+On the designated test clips, color achieved frame F1 of 0.860 and matched both positive intervals with two predictions. Fixed cost achieved 0.708 and matched one with three predictions. It extended the over-medium interval back to the opening preview and labeled 0--4.5 seconds of the plated control as frying. Cut-aware decoding matched both positives with five predictions. The pooled advantage therefore does not justify a universal claim about unseen clips.
+
+\textbf{Additional transfer check.} With the same 837-frame fit and fixed penalty, we sampled 305 frames from the five additional clips. The model produced exactly one interval, 28.5--31.0 seconds in the sandwich recipe. The reference was 27.5--31.0 seconds, giving $2.5/3.5=0.714$ IoU. It produced no intervals in the other four videos. This is a useful check on unrelated food preparation, but only one positive example contributes to recall.
+
+\demo
+
+\section{From visual events to a recipe}
+\subsection{Evidence and ordering}
+The pipeline stores timestamped observations of ingredients, actions, quantities, temperatures and cooking durations. We ran YOLOv8n with Open Images weights [5] every half second and mapped its egg class to the recipe vocabulary. We ran English Faster Whisper base.en [6] on audio and EasyOCR [7] every two seconds on frames downscaled to a maximum long edge of 480 pixels. A common parser extracts ingredient mentions, instructions and explicitly stated measurements. A spoken time describes narration and may refer to a different shot.
+
+The builder consolidates ingredient names, preserves conflicting text and leaves ambiguous quantities unset. It sorts instructions by their observed start and end times. We score unique ingredient names per video, using pooled counts. Step scoring uses a longest common subsequence of exact action identifiers. An extra action can reduce precision, and reversing two correct actions can reduce the number matched. This metric ignores temporal boundaries. We report localized visual action matches separately.
+
+\begin{table*}[t]\centering
+\begin{tabular}{lrrrr}
+\toprule
+Source & Ingredient hits & Predicted & Ingredient F1 & Ordered hits / output \\
+\midrule
+Speech & 13 & 18 & .371 & 2 / 6 \\
+OCR & 18 & 21 & .493 & 0 / 5 \\
+Speech and OCR & 21 & 27 & .532 & 2 / 11 \\
+YOLO & 7 & 7 & .237 & 0 / 0 \\
+Filtered fusion & 23 & 29 & .568 & 4 / 13 \\
+Raw fusion & 25 & 31 & .602 & 16 / 31 \\
+\bottomrule
+\end{tabular}
+\caption{Recipe extraction across 18 videos. The references contain 52 ingredient names counted across clips and 100 ordered steps. Raw fusion includes temporal color, YOLO, speech and OCR.}
+\end{table*}
+
+Requiring repeated ingredient sightings reduced YOLO matches from seven to three. Requiring an overlapping egg detection for every frying prediction removed three pasta false alarms but dropped mean best frying IoU from 0.518 to 0.114. On the pour clip YOLO first saw egg at 23.5 seconds, one second after the predicted cooking interval ended. The filter discarded a useful span. Conversely, in Bolognese the detector labeled shaped dough as egg at 32 seconds. Eggs appeared earlier, so the clip-level score awarded a match despite the timing error.
+
+\subsection{Beyond frying}
+Our pasta experiment scores 14 action prompts and a presentation prompt. Only 30 of the 60 annotations have an action ID covered by these prompts. We merge adjacent winners and compare independent scores with a three-sample moving average. Smoothing reduced 113 segments to 70. Ordered matches fell from 18 to 17, so ordered F1 rose from 0.208 to 0.262. Timed matches fell from eight to four against 58 positive-duration annotations. Prompt coverage and coarse temporal sampling both constrain performance. Generic verbs such as heating can also receive no credit against a more specific reference label.
+
+Replacing only temporal color with fixed-cost frying preserved 16 ordered matches from 31 predictions. Improved temporal overlap helps locate evidence, yet leaves absent instructions unresolved. That distinction motivated a separate experiment on the presentation of the extracted steps.
+
+\section{Grounded language-model experiment}
+We tested whether a small local model could remove redundant or incomplete instructions. Qwen3.5 0.8B [8] received the extracted ingredient list and indexed action observations. We restricted its response to a JSON array of existing indices inside an object. The program validates indices, removes duplicates, restores chronological order and copies the original action text and timestamps. Ingredient names and measurements pass through unchanged. This design restricts unsupported additions. A mistaken detector output can still survive selection, and a model cannot recover an action missing from its candidates.
+
+We used temperature zero, seed 543 and a 256-token output limit. The same 18 fixed-cost evidence files went through the deterministic builder and the selector. Clips without candidate instructions required no inference. The deterministic output contained 31 instructions across 15 clips and matched 16 of 100 ordered reference actions. The selector retained 13 instructions across five clips and matched six. Ordered F1 fell from $32/131=0.244$ to $12/113=0.106$. Ten previously nonempty recipes lost every instruction. The app displays the selected subset separately so users can inspect the full evidence.
+
+\textbf{Example output.} In the over-medium video the ingredient list contains egg, and the measured duration is about a minute. The visual step says to fry the egg. The two spoken candidates describe cooking the first side and flipping for about a minute. The latter ends mid-sentence. All three survive selection. The example demonstrates that copying evidence preserves timing and also preserves transcription fragments. We did not conduct a human clarity study. Ordered agreement measures coverage and sequence, and cannot establish readability or whether someone can successfully cook from the output.
+
+\section{Discussion and conclusions}
+The most useful intervention in the pooled experiment was to control the number of state changes. A learned score alone often oscillated between adjacent frames. A fixed transition cost prevented many such switches. The cut-aware alternative sometimes responded to camera motion or hands. A future experiment could distinguish edits from within-shot motion by estimating geometric alignment before measuring visual change. A larger creator-disjoint evaluation should include difficult negatives such as finished eggs in a pan and multiple positive examples outside breakfast videos.
+
+The recipe task remains substantially harder than frying localization. Ingredient recall under raw fusion was 48.1 percent. Two of five reference measurements matched. Step selection traded away useful evidence. A practical next evaluation would give blinded readers paired outputs and record whether the instructions are clear, complete and faithful to the source. An expanded action vocabulary should be evaluated on videos selected after its design is frozen.
+
+% TODO: Replace proposed roles with the actual contributions confirmed by both authors.
+\section{Individual contributions and disclosure}
+The proposal assigned \textbf{Eric Liu} ingredient data, ingredient recognition, audio and text extraction and classification evaluation. It assigned \textbf{Matthew Shang} cooking-action data and recognition, procedural generation and instruction evaluation. These are the recorded responsibilities. The authors should confirm the final division of implementation and review before submission. Codex assisted with implementation, sampled-frame annotation, experiments, analysis and drafting. The team used pretrained weights and the libraries listed below. The trained component in the primary study is a linear classifier on frozen features.
+
+% TODO: Add original video URLs and verify credits before submission.
+\section*{References and reproducibility}
+\raggedright
+[1] L. Zhou, C. Xu and J. J. Corso. Towards Automatic Learning of Procedures from Web Instructional Videos. AAAI, 2018. \url{https://arxiv.org/abs/1703.09788}. YouCook2 provides research context. Our measurements use the local clips.
+
+[2] A. Radford et al. Learning Transferable Visual Models From Natural Language Supervision. ICML, 2021. \url{https://proceedings.mlr.press/v139/radford21a.html}. CLIP implementation: \url{https://github.com/openai/CLIP}. Installed package: \url{https://pypi.org/project/openai-clip/1.0.1/}.
+
+[3] Y. Abu Farha and J. Gall. MS-TCN: Multi-Stage Temporal Convolutional Network for Action Segmentation. CVPR, 2019. \url{https://arxiv.org/abs/1903.01945}.
+
+[4] G. Farneb\"ack. Two-Frame Motion Estimation Based on Polynomial Expansion. SCIA, 2003. \url{https://doi.org/10.1007/3-540-45103-X_50}. Implementation: \url{https://github.com/opencv/opencv}.
+
+[5] Open Images V7. \url{https://storage.googleapis.com/openimages/web/factsfigures_v7.html}. Ultralytics YOLOv8n Open Images checkpoint: \url{https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n-oiv7.pt}.
+
+[6] A. Radford et al. Robust Speech Recognition via Large-Scale Weak Supervision. ICML, 2023. \url{https://arxiv.org/abs/2212.04356}. Inference: \url{https://github.com/SYSTRAN/faster-whisper}.
+
+[7] Jaided AI. EasyOCR, English reader. \url{https://github.com/JaidedAI/EasyOCR}.
+
+[8] Qwen team. Qwen3.5 0.8B. Local model served by Ollama. \url{https://ollama.com/library/qwen3.5:0.8b}.
+
+[9] Software: \url{https://pytorch.org/}, \url{https://numpy.org/}, \url{https://matplotlib.org/}, \url{https://pyav.org/} and \url{https://python-pillow.org/}.
+
+[10] Team repository: \url{https://github.com/Mattgans/Gordon-RAM-say}. The five additional recipes and annotations come from the testing branch, revision \texttt{f4de49f}. Its manifest attributes them to Wikimedia Commons. The original clips are identified by filename in the project manifests. Original posting URLs and creator credits require verification before distribution.
+
+\subsection*{Reproduction notes}
+The source archive contains the extraction, decoding, scoring and figure scripts and reference annotations. The accompanying README specifies how to obtain model weights, run the CPU experiments and regenerate the evidence. The 18-video primary study and the five-video transfer check have separate denominators. None of the five additional videos entered the classifier fit or the language-model experiment. The interactive app uses the deployment fit, whereas the primary study uses out-of-fold predictions. A demo upload of an existing training clip is therefore unsuitable as a new test result.
+\end{document}

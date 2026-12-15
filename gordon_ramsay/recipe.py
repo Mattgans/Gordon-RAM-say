@@ -18,8 +18,8 @@ def _label(value, field):
 def build_recipe(evidence):
     """Accept one video's ingredient, action, and explicit text evidence."""
     duration = _seconds(evidence["duration_seconds"], "duration_seconds")
-    if not 0 < duration < 60:
-        raise ValueError("Expected a cooking clip shorter than 60 seconds")
+    if duration == 0:
+        raise ValueError("Expected a video with positive duration")
 
     events = []
     for event in evidence["events"]:

@@ -1,0 +1,133 @@
+{
+  "duration_seconds": 54.166666666666664,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "chop_vegetables",
+      "label": "Chop and gather the vegetables",
+      "source": "visual",
+      "start_seconds": 4.0,
+      "end_seconds": 9.0
+    },
+    {
+      "kind": "action",
+      "action_id": "season",
+      "label": "Add seasoning to the vegetables in the pot",
+      "source": "visual",
+      "start_seconds": 10.0,
+      "end_seconds": 11.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_ground_meat",
+      "label": "Add ground meat and break it up",
+      "source": "visual",
+      "start_seconds": 12.0,
+      "end_seconds": 14.0
+    },
+    {
+      "kind": "action",
+      "action_id": "brown_meat",
+      "label": "Stir and brown the ground meat",
+      "source": "visual",
+      "start_seconds": 14.0,
+      "end_seconds": 17.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_liquid",
+      "label": "Pour liquid into the tomato and meat mixture",
+      "source": "visual",
+      "start_seconds": 18.0,
+      "end_seconds": 19.0
+    },
+    {
+      "kind": "action",
+      "action_id": "simmer_sauce",
+      "label": "Simmer the meat sauce",
+      "source": "visual",
+      "start_seconds": 20.0,
+      "end_seconds": 21.0
+    },
+    {
+      "kind": "action",
+      "action_id": "mix_dough",
+      "label": "Combine eggs and flour",
+      "source": "visual",
+      "start_seconds": 22.0,
+      "end_seconds": 25.0
+    },
+    {
+      "kind": "action",
+      "action_id": "knead_dough",
+      "label": "Scrape together and knead the pasta dough",
+      "source": "visual",
+      "start_seconds": 26.0,
+      "end_seconds": 29.0
+    },
+    {
+      "kind": "action",
+      "action_id": "shape_dough",
+      "label": "Shape the dough into balls",
+      "source": "visual",
+      "start_seconds": 30.0,
+      "end_seconds": 33.0
+    },
+    {
+      "kind": "action",
+      "action_id": "roll_dough",
+      "label": "Roll the pasta dough into sheets",
+      "source": "visual",
+      "start_seconds": 34.0,
+      "end_seconds": 37.0
+    },
+    {
+      "kind": "action",
+      "action_id": "cut_pasta",
+      "label": "Cut the sheets into ribbons",
+      "source": "visual",
+      "start_seconds": 38.0,
+      "end_seconds": 42.0
+    },
+    {
+      "kind": "action",
+      "action_id": "arrange_pasta",
+      "label": "Arrange the pasta ribbons on a tray",
+      "source": "visual",
+      "start_seconds": 42.0,
+      "end_seconds": 43.0
+    },
+    {
+      "kind": "action",
+      "action_id": "boil_water",
+      "label": "Uncover the pot of boiling water",
+      "source": "visual",
+      "start_seconds": 46.0,
+      "end_seconds": 47.0
+    },
+    {
+      "kind": "action",
+      "action_id": "lift_pasta",
+      "label": "Lift the cooked pasta from the pot",
+      "source": "visual",
+      "start_seconds": 48.0,
+      "end_seconds": 49.0
+    },
+    {
+      "kind": "action",
+      "action_id": "combine_pasta_sauce",
+      "label": "Mix the pasta with the meat sauce",
+      "source": "visual",
+      "start_seconds": 50.0,
+      "end_seconds": 51.0
+    },
+    {
+      "kind": "action",
+      "action_id": "plate",
+      "label": "Plate the pasta and show the finished dish",
+      "source": "visual",
+      "start_seconds": 52.0,
+      "end_seconds": 54.0
+    }
+  ]
+}

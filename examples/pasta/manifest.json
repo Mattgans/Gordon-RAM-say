@@ -1,0 +1,52 @@
+[
+  {
+    "video": "Short Videos/Pasta/Creamy tomato and garlic fettuccine.mp4",
+    "reference": "examples/pasta/creamy_tomato_fettuccine.json",
+    "preview_spans_seconds": [
+      [
+        0,
+        3
+      ]
+    ],
+    "timestamp_precision_seconds": 1
+  },
+  {
+    "video": "Short Videos/Pasta/GIGI HADID INSPIRED PASTA - no vodka.mp4",
+    "reference": "examples/pasta/gigi_hadid_pasta.json",
+    "preview_spans_seconds": [
+      [
+        0,
+        4
+      ]
+    ],
+    "timestamp_precision_seconds": 1
+  },
+  {
+    "video": "Short Videos/Pasta/Pasta Bolognese! Recipe in bio!.mp4",
+    "reference": "examples/pasta/pasta_bolognese.json",
+    "preview_spans_seconds": [
+      [
+        0,
+        4
+      ]
+    ],
+    "timestamp_precision_seconds": 2
+  },
+  {
+    "video": "Short Videos/Pasta/Simple yet incredible pasta recipe - olive oil infused with Garlic and basilshortsshortsfeed.mp4",
+    "reference": "examples/pasta/garlic_basil_spaghetti.json",
+    "preview_spans_seconds": [],
+    "timestamp_precision_seconds": 1
+  },
+  {
+    "video": "Short Videos/Pasta/White Sauce Pasta Recipe 👆💫😍 shorts ytshorts youtubeshorts shortsfeed pasta.mp4",
+    "reference": "examples/pasta/white_sauce_pasta.json",
+    "preview_spans_seconds": [
+      [
+        0,
+        6
+      ]
+    ],
+    "timestamp_precision_seconds": 1
+  }
+]

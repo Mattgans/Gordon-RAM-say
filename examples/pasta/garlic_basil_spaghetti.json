@@ -1,0 +1,101 @@
+{
+  "duration_seconds": 14.233333333333333,
+  "events": [
+    {
+      "kind": "action",
+      "action_id": "cook_aromatics",
+      "label": "Add sliced garlic to the olive oil",
+      "source": "visual",
+      "start_seconds": 0.0,
+      "end_seconds": 2.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_herbs",
+      "label": "Add basil to the pan",
+      "source": "visual",
+      "start_seconds": 2.0,
+      "end_seconds": 3.0
+    },
+    {
+      "kind": "action",
+      "action_id": "season",
+      "label": "Add chili flakes",
+      "source": "visual",
+      "start_seconds": 3.0,
+      "end_seconds": 4.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_tomatoes",
+      "label": "Add tomatoes",
+      "source": "visual",
+      "start_seconds": 5.0,
+      "end_seconds": 6.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_pasta_water",
+      "label": "Deglaze the pan with pasta water",
+      "source": "visual",
+      "start_seconds": 7.0,
+      "end_seconds": 8.0
+    },
+    {
+      "kind": "action",
+      "action_id": "cook_sauce",
+      "label": "Cook the tomatoes",
+      "source": "visual",
+      "start_seconds": 8.0,
+      "end_seconds": 9.0
+    },
+    {
+      "kind": "action",
+      "action_id": "crush_tomatoes",
+      "label": "Crush the tomatoes",
+      "source": "visual",
+      "start_seconds": 9.0,
+      "end_seconds": 10.0
+    },
+    {
+      "kind": "action",
+      "action_id": "reserve_pasta_water",
+      "label": "Reserve some pasta water",
+      "source": "visual",
+      "start_seconds": 10.0,
+      "end_seconds": 11.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_cheese",
+      "label": "Add Parmesan to the sauce",
+      "source": "visual",
+      "start_seconds": 11.0,
+      "end_seconds": 12.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_pasta",
+      "label": "Add spaghetti to the sauce",
+      "source": "visual",
+      "start_seconds": 12.0,
+      "end_seconds": 13.0
+    },
+    {
+      "kind": "action",
+      "action_id": "add_pasta_water",
+      "label": "Add reserved pasta water",
+      "source": "visual",
+      "start_seconds": 13.0,
+      "end_seconds": 14.0
+    },
+    {
+      "kind": "action",
+      "action_id": "combine_pasta_sauce",
+      "label": "Show spaghetti coated in sauce",
+      "source": "visual",
+      "start_seconds": 14.0,
+      "end_seconds": 14.0
+    }
+  ]
+}

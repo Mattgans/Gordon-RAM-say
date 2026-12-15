@@ -1,6 +1,168 @@
-    # Gordon RAMsay
+# Gordon RAMsay
 
 CS 543 project that converts short cooking videos into structured recipes. The first milestone is a clip under one minute with up to three ingredients and one cooking action, such as frying an egg.
+
+## Vision study: when is an egg actually frying?
+
+The same golden and white regions appear in a frying pan, on a plate and
+in pasta footage. We tested whether a video model could use scene context
+and motion to distinguish these cases and predict the start and end of
+active frying. This experiment trains a small supervised classifier on
+frozen features. The earlier multimodal study below used pretrained models
+without fitting a classifier.
+
+### Protocol
+
+The positive class is the annotated first-side frying interval, including
+covered phases where labeled. Everything outside those intervals is
+negative, including finished-dish previews. The plated-only egg and five
+pasta clips have no positive intervals. The three previously designated
+test clips are excluded from every fit. For each remaining clip we fit on
+the other 14 non-test videos. For each designated test clip we use all 15
+non-test videos. All frames of a video stay together. Prior inspection of
+these clips informed the task and prompts, so the test results are
+exploratory. The split controls frame leakage but cannot establish transfer
+to new creators.
+
+1. At 2 samples/s, compare frozen CLIP ViT-B/32 embeddings to seven text
+   prompts covering frying, serving, preparation, empty pans, pasta and
+   presenters. The zero-shot baseline predicts frying when either of the
+   two frying prompts wins. The learned baseline uses all seven cosine
+   similarities. See [Radford et al., ICML 2021](https://proceedings.mlr.press/v139/radford21a.html).
+2. Add two HSV and connected-component indicators for strong and weak
+   yolk/pan evidence. Then add grayscale frame difference and dense
+   Farnebäck optical flow on 96 × 128 samples. Subtract the spatial median
+   flow vector before measuring median residual speed to reduce camera
+   translation. Large cuts, zooms and steam can still mimic motion.
+3. Standardize using training frames only. Fit ridge regression to labels
+   −1 and +1, assigning each class half the total weight. We minimize
+   weighted squared error plus 0.1 times the squared slope norm and leave
+   the intercept unpenalized. The sign of the score gives a frame label.
+4. Decode the whole sequence with dynamic programming. For signs
+   y(t) ∈ {−1,+1} and scores s(t), maximize the sum of y(t)s(t) minus
+   a cost for each label change. Compare a constant 0.6 cost with
+   0.6 × max(0, 1 − D(t)/55), where D is mean absolute grayscale change
+   on the 0–255 scale. The latter allows an inexpensive switch at an edit.
+   The cutoff comes from the existing shot detector. No parameter sweep
+   was used. Both decoders use future evidence.
+
+### Localization results
+
+We scored 933 sampled frames from 18 videos and 14 reference frying
+intervals. Each non-test fold trained on 718–819 frames. The designated
+test model trained on 837 frames and predicted the other 96. Counts exclude
+other cooking actions. Frame F1 pools positive-frame decisions. Mean best
+IoU averages each reference interval's highest overlap, using zero for
+misses. Segment F1 requires an ordered one-to-one match at IoU ≥ 0.5.
+Negative clips count once if any sample was falsely marked as frying.
+
+| Visual method | Frame F1 | Mean best IoU | Matches / predictions | Segment F1 | Negative clips triggered / 6 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Color | .657 | .475 | 8 / 17 | .516 | 1 |
+| Temporal color | .636 | .518 | 8 / 20 | .471 | 3 |
+| CLIP prompt winner | .700 | .660 | 11 / 61 | .293 | 4 |
+| Learned CLIP scores | .717 | .648 | 10 / 72 | .233 | 6 |
+| Add color | .746 | .661 | 11 / 59 | .301 | 4 |
+| Add motion and frame difference | .737 | .664 | 10 / 65 | .253 | 4 |
+| All cues with fixed transition cost | **.785** | **.715** | **12 / 20** | **.706** | 2 |
+| All cues with cut-aware cost | .763 | .672 | 11 / 33 | .468 | 2 |
+
+**The main gain came from suppressing fragmentation.** With the same
+classifier, the fixed cost reduced 65 predicted segments to 20 and increased
+matches from 10 to 12. Adding motion alone lowered frame F1. Allowing cheap
+switches at large brightness changes split the first egg in Three Levels
+into 7.5–11 s and 12–14 s. The fixed decoder produced 7.5–14 s and matched
+all three demonstrations. A large frame difference can come from a moving
+hand or camera as well as a true transition.
+
+Across 10,000 paired video bootstrap draws (seed 543), the central 95%
+interval for the fixed decoder's frame F1 gain over temporal color was
+[.015, .306]. Against the identical classifier without decoding it was
+[.006, .092]. These resample fixed predictions. They omit uncertainty
+from refitting, prompt design and annotation errors.
+
+**The test subset reverses the pooled ranking.** On its three clips, color
+achieved .860 frame F1 and matched 2/2 spans with two predictions. The fixed
+decoder achieved .708 and matched 1/2 with three predictions. It started
+the over-medium clip at 0 s instead of 5 s and called the first 4.5 s of
+the plated-only clip frying. The cut-aware variant achieved .721 and matched
+2/2 with five predictions. Prior inspection, just two positive intervals
+and six negative clips overall limit any accuracy claims.
+
+**Recipe utility.** Swapping the frying spans in raw fusion while holding
+OCR, speech and YOLO fixed left both temporal color and fixed cost at 16
+ordered matches from 31 predictions against 100 steps. Cut-aware decoding
+produced 44 steps with 16 matches. Better temporal alignment can help a
+viewer jump to a step, yet the system still misses most other cooking verbs.
+The baseline ordered metric ignores timing and can award credit for the
+right action at the wrong moment.
+
+### Reproduction
+
+Use the CLIP and video dependencies in the experiment setup below. Run from
+the repository root. The first command reads the 18 local videos. The second
+uses only cached features and annotations. The recipe comparison additionally
+requires the earlier raw fusion outputs.
+
+```powershell
+python -m gordon_ramsay.localize extract
+python -m gordon_ramsay.localize score
+python -m gordon_ramsay.localize recipes
+python -m pip install matplotlib
+python -m gordon_ramsay.figures
+python -m gordon_ramsay.demo
+python -m unittest discover -s tests
+```
+
+See `runs/experiment/localization/` for per-video feature arrays, `clips.csv`,
+`timelines.json`, recipe evidence and the two PDF/PNG figures. Open a
+prediction with `python -m gordon_ramsay runs/experiment/localization/over_medium_egg-recipe-evidence.json`.
+The exported recipe evidence uses the fixed-cost predictions.
+Research uploads use a single fit on all 15 non-test videos. Cross-validation
+uses separate fits, so a training-clip upload is not a held-out evaluation.
+
+### Five additional videos and grounded recipe selection
+
+We fetched the team's testing branch at `f4de49f` and copied its five extra
+MP4s and annotations into `runs/transfer`. The branch also contains a YOLO
+training utility, action probe and recipe generator. The numbers here use
+the local classifier and constrained selector described below. For a fresh
+checkout, run `git fetch origin testing`, then `python -m gordon_ramsay.prepare_transfer`.
+Run `python -m gordon_ramsay.localize transfer` after the main feature pass.
+The 837-frame fit located the sandwich egg at 28.5–31 s against 27.5–31 s
+(IoU 0.714). No frying was predicted on the four negatives. These 305
+samples are separate from the original 933. See `localization/transfer.json`
+under `runs/experiment`.
+
+After running the recipe comparison, start [Ollama](https://ollama.com/),
+install the model with `ollama pull qwen3.5:0.8b`, then run
+`python -m gordon_ramsay.grounded`. The local model selects indices from
+timestamped observations. Code rejects invalid IDs, restores chronological
+order and preserves ingredients and measurements. Temperature was zero with
+seed 543. The deterministic builder recovered 16/100 ordered steps from 31
+candidates. Selection recovered 6/100 from 13, leaving only five clips with
+instructions. See `runs/experiment/localization/selection-scores.json`.
+The app retains the full list alongside the comparison.
+
+The paper source is `report.tex`. After rendering the figures, run
+`pdflatex -output-directory=runs report.tex` twice. Confirm the actual
+individual contributions, original clip credits and external demonstration
+URL before submission. Human ratings have not been collected.
+
+The demo uses PyAV from the speech environment to write a silent 1280 × 720
+H.264 video at 10 fps. In `runs/experiment/localization/frying-demo.mp4`,
+the cursor follows the source clip clock while the bars show the reference,
+temporal color and fixed-cost predictions. The excerpts cover three eggs
+(20–38 s), garlic basil spaghetti (3–13 s) and the over-medium egg (0–14 s).
+The overlay uses predictions from the same 2 fps experiment. Playback at
+10 fps does not add model observations. The demo is local and requires a
+shareable external link for the course report.
+
+The experiment code, evaluation and annotations were developed with Codex
+assistance. The project uses [OpenCV](https://github.com/opencv/opencv)
+for video and flow, [NumPy](https://numpy.org/) for fitting and decoding,
+[PyAV](https://pyav.org/) for encoding and [Matplotlib](https://matplotlib.org/)
+for figures. The source archive excludes model files, libraries and videos.
 
 ## Run the recipe baseline
 
@@ -12,7 +174,7 @@ python -m gordon_ramsay examples/fried_egg.json
 
 The recipe baseline uses only the Python standard library. The synthetic example uses manually written evidence. The baseline produces ingredients, chronologically sorted action steps, and explicit text evidence as JSON. Model-backed recipe generation is pending.
 
-The first real-video reference is `examples/nick_digiovanni_fried_egg.json`. It covers the 49.9-second clip `Short Videos/How To Fry The Perfect Egg NickDiGiovanni.mp4`. Action boundaries are approximate. The `ocr` event comes from a caption read by hand at 43.23 seconds and describes cooking the second side. Quantities and temperature are left unspecified in this reference.
+The first real-video reference is `examples/nick_digiovanni_fried_egg.json`. It covers the 49.9-second clip `Short Videos/Eggs/How To Fry The Perfect Egg NickDiGiovanni.mp4`. Action boundaries are approximate. The `ocr` event comes from a caption read by hand at 43.23 seconds and describes cooking the second side. Quantities and temperature are left unspecified in this reference.
 
 ## Sample frames from a video
 
@@ -29,7 +191,7 @@ Use a clean Python environment. Install CPU or CUDA PyTorch for your machine, th
 
 ```powershell
 python -m pip install -r requirements-ocr.txt
-python -m gordon_ramsay.extract "Short Videos/How To Fry The Perfect Egg NickDiGiovanni.mp4" --ocr --ingredient egg --ingredient oil --output runs/fried-egg-evidence.json
+python -m gordon_ramsay.extract "Short Videos/Eggs/How To Fry The Perfect Egg NickDiGiovanni.mp4" --ocr --ingredient egg --ingredient oil --output runs/fried-egg-evidence.json
 python -m gordon_ramsay runs/fried-egg-evidence.json
 python -m gordon_ramsay.evaluate runs/fried-egg-evidence.json examples/nick_digiovanni_fried_egg.json
 ```
@@ -50,13 +212,13 @@ The evaluator reports precision and recall for ingredient names, action occurren
 
 ```powershell
 python -m pip install -r requirements-video.txt
-python -m gordon_ramsay.extract "Short Videos/How To Fry The Perfect Egg NickDiGiovanni.mp4" --visual-fry --interval-seconds 1 --output runs/fried-egg-visual.json
+python -m gordon_ramsay.extract "Short Videos/Eggs/How To Fry The Perfect Egg NickDiGiovanni.mp4" --visual-fry --interval-seconds 1 --output runs/fried-egg-visual.json
 python -m gordon_ramsay.evaluate runs/fried-egg-visual.json examples/nick_digiovanni_fried_egg.json
 ```
 
 This CPU baseline detects a yellow yolk surrounded by egg white and a dark background in the central crop. It groups persistent detections into a frying span. The thresholds were developed on the Nick DiGiovanni clip, where it predicted 15–36 seconds against the annotated 13–34 seconds, for 0.83 temporal intersection over union.
 
-The unchanged detector predicted 2–9 seconds and 20–42 seconds on the second clip, `Short Videos/The Perfect Fried Egg.mp4`. Its annotated frying step is 18–37.3 seconds, giving the second prediction 0.72 temporal intersection over union. The opening montage produced a false positive, and the main prediction continued into plating. The reference in `examples/the_perfect_fried_egg.json` covers the main demonstration. The on-screen temperatures describe when parts of the egg set, and the reference leaves the pan temperature unspecified.
+The unchanged detector predicted 2–9 seconds and 20–42 seconds on the second clip, `Short Videos/Eggs/The Perfect Fried Egg.mp4`. Its annotated frying step is 18–37.3 seconds, giving the second prediction 0.72 temporal intersection over union. The opening montage produced a false positive, and the main prediction continued into plating. The reference in `examples/the_perfect_fried_egg.json` covers the main demonstration. The on-screen temperatures describe when parts of the egg set, and the reference leaves the pan temperature unspecified.
 
 Add `--respect-shot-cuts` to try an experimental variant that splits spans at large frame-to-frame brightness changes and requires four seconds of persistent detections. At one frame per second, this reduced the second clip to a single 20–38 second detection and raised its best overlap to 0.86. On the Nick DiGiovanni clip, it split one frying step into 17–25 and 32–36 seconds, dropping the best overlap from 0.83 to 0.38. The default still uses the original grouping. These two clips were used to develop the variant.
 
@@ -121,9 +283,30 @@ files and links to the local source clips when available. Search by recipe
 title or ingredient and select a cooking step to jump to its timestamp.
 Run the command again after editing the examples.
 
-To serve the page over HTTP, run `python -m http.server 8765 --bind 127.0.0.1`
-from the repository root and open
-[the local recipe gallery](http://127.0.0.1:8765/runs/recipe-gallery.html).
+To generate a recipe from an uploaded video, install the speech and video
+dependencies and start the local app from the repository root.
+
+```sh
+python -m pip install -r requirements-asr.txt
+python -m gordon_ramsay.server
+```
+
+Open [the local recipe gallery](http://127.0.0.1:8765/). The first run
+downloads Whisper unless you pass an existing model directory with
+`--asr-model`. Uploads are processed on your machine and the server deletes
+its temporary copy. Generated recipes stay in the open browser tab.
+
+Uploads can be up to 250 MB. The default server supports speech and color
+egg detection. For research modes, install the experiment dependencies,
+download the YOLO checkpoint and run the localization feature pass first.
+From the project root, start
+`python -m gordon_ramsay.server --research --llm-model qwen3.5:0.8b --port 8766`
+and open [the research uploader](http://127.0.0.1:8766/). Omit
+`--llm-model qwen3.5:0.8b` to skip Ollama. Choose egg or pasta under
+**Visual analysis**. Both use all YOLO detections, OCR and speech where
+available. Egg mode uses the fixed-cost model. Pasta mode uses smoothed
+CLIP labels. The offline pasta fusion table instead requires repeated YOLO
+sightings. Both upload modes were exercised through HTTP with real clips.
 
 ## Evidence format
 
@@ -139,7 +322,178 @@ Each clip has a `duration_seconds` and an `events` list. All event timestamps ar
 
 Every event includes `kind`, `label`, `start_seconds`, and `end_seconds`. Measurement sources are `ocr` or `asr`. Use the same canonical ingredient name in detection and quantity events. Unknown or conflicting quantities appear as `null`, with the original measurements preserved under `text_evidence`. Video timestamps order steps. Explicit cooking durations can exceed clip length because videos may skip elapsed cooking time.
 
-## Next steps
+## Do temporal cues improve recipe extraction?
+
+We tested 18 real videos, 13 egg clips and five pasta clips. We trained on
+zero project frames. The synthetic `fried_egg.json` fixture is excluded.
+Four older egg examples supplement the nine in the split below. All five
+pasta clips are exploratory, with 60 action annotations made by reviewing
+sampled frames. Their boundaries are approximate to one second, or two for
+Bolognese. The annotation pass used AI assistance and needs independent
+review. The pasta ingredient lists in `examples/pasta/ingredients.json`
+are partial clip-level references based on those frames and visible captions.
+An omitted ingredient can count as a false positive. No pasta measurements
+were exhaustively annotated. We did not use filenames, preview spans or
+reference times as detector inputs.
+
+### Reproduce the comparison
+
+From the project root, use a Python environment with PyTorch and torchvision.
+The model commands can run in separate environments. They share JSON files
+under `runs/experiment/`. Each collection command overwrites its own cache.
+Use distinct video stems across folders and rerun all passes after changing
+a video, vocabulary, model or sampling rate.
+
+```powershell
+python -m pip install -r requirements-asr.txt -r requirements-ocr.txt -r requirements-yolo.txt
+New-Item -ItemType Directory -Force weights
+curl.exe -fL https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n-oiv7.pt -o weights/yolov8n-oiv7.pt
+python -m gordon_ramsay.experiment vision
+python -m gordon_ramsay.experiment speech
+python -m gordon_ramsay.experiment ocr
+python -m pip install openai-clip==1.0.1 ftfy regex tqdm
+python -m gordon_ramsay.pasta_actions
+python -m gordon_ramsay.experiment score
+python -m unittest discover -s tests
+```
+
+1. Sample every 0.5 seconds. Run [Ultralytics YOLOv8n](https://docs.ultralytics.com/datasets/detect/open-images-v7/)
+   pretrained on [Open Images V7](https://storage.googleapis.com/openimages/web/factsfigures_v7.html)
+   with default prediction settings. Keep classes in the uploader vocabulary,
+   mapping `Egg (Food)` to `egg`. The checkpoint lacks garlic and onion.
+   The run used Ultralytics 8.4.234 and checkpoint SHA-256
+   `3851dfbf39ed2a076b1f39215cc22dba64eb5646f282bf964703785b0bed6a41`.
+2. Compare any detection with a persistence rule. Keep a class when it
+   appears at two distinct sample times within 0.75 seconds. This tests
+   whether discarding isolated detections removes more errors than true
+   ingredients. It tracks class presence across frames, without object IDs.
+3. Run the temporal frying detector on both groups. Compare every proposed
+   span with a stricter rule requiring at least one overlapping YOLO egg
+   observation. Pasta provides negative examples for egg frying.
+4. Run [Faster Whisper](https://github.com/SYSTRAN/faster-whisper) base.en
+   on English audio with CPU int8 and beam size 1. Run
+   [EasyOCR](https://github.com/JaidedAI/EasyOCR) on frames every two
+   seconds. A preliminary 960-pixel run was slow on CPU, so we restarted
+   all clips at a maximum long edge of 480 pixels. This can lose small text.
+   Only the `ocr480` cache enters the comparison. Parse each source
+   independently using the same vocabulary.
+5. Combine the evidence using the existing recipe builder. It sorts by time,
+   merges identical ingredient names and preserves conflicting measurements.
+   Raw fusion uses all YOLO detections and frying spans plus both text sources.
+   Filtered fusion applies persistence and the egg overlap rule first.
+   The optional research server also supports learned action detection.
+
+The scorer writes pooled counts, precision, recall and F1 by split to
+`runs/experiment/summary.csv`, per-video results to `runs/experiment/scores.json` and
+evidence files ending in `-fusion.json` and `-raw_fusion.json`. Run
+`python -m gordon_ramsay runs/experiment/over_medium_egg-fusion.json`
+to inspect a recipe. Counts are pooled across clips. Ingredient scoring
+uses unique names per clip. Action scoring matches exact IDs with multiplicity.
+Ordered scoring uses the longest common subsequence. Localization also
+requires temporal IoU of at least 0.5 and excludes point references and
+speech or OCR timestamps. Measurement scoring compares explicit evidence,
+normalizing duration ranges. Missing annotations limit all scores.
+
+### Results on the 18 clips
+
+Each cell gives matches / predictions. Column headers give the number of
+reference items. These are pooled exploratory results, including clips used
+for development. The general comparison uses the egg action heuristic on
+every video. The pasta-specific CLIP comparison follows separately.
+
+| Method | Ingredients (52) | Ordered steps (100) | Timed steps (98) | Measurements (5) |
+| --- | ---: | ---: | ---: | ---: |
+| Speech | 13 / 18 | 2 / 6 | 0 / 0 | 1 / 3 |
+| OCR | 18 / 21 | 0 / 5 | 0 / 0 | 1 / 2 |
+| Speech + OCR | 21 / 27 | 2 / 11 | 0 / 0 | 2 / 5 |
+| YOLO | 7 / 7 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Repeated YOLO | 3 / 3 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Repeated YOLO + temporal frying | 3 / 3 | 14 / 20 | 8 / 20 | 0 / 0 |
+| Repeated YOLO + gated frying | 3 / 3 | 2 / 2 | 2 / 2 | 0 / 0 |
+| Filtered fusion | 23 / 29 | 4 / 13 | 2 / 2 | 2 / 5 |
+| Raw fusion | 25 / 31 | 16 / 31 | 8 / 20 | 2 / 5 |
+
+Raw fusion had the highest ingredient F1 here, 60.2% versus 53.2% for
+speech plus OCR and 56.8% for filtered fusion. Its ingredient precision
+was 80.6% and recall was 48.1%. Only 16% of ordered steps were recovered.
+On the three designated egg test clips, raw fusion recovered 2/4 ingredients,
+3/6 ordered steps and both annotated frying spans at IoU ≥ 0.5. Filtered
+fusion recovered 2/4 ingredients, 2/6 ordered steps and one frying span.
+The small test group has already been inspected, so a fresh test set is
+needed to estimate generalization.
+
+Clip-level agreement can conceal visual errors. YOLO reported egg at 32 s
+in Bolognese, where the sampled frame shows shaped dough. Eggs appeared
+earlier, so the evaluator awarded a match. The seven matching ingredient
+names do not establish bounding-box accuracy. Likewise, OCR's generic
+`heat` and the reference's `heat_pan` score as different actions. The five
+measurement references are too sparse to judge measurement accuracy broadly.
+
+### Frying localization and false alarms
+
+For each of 14 annotated frying intervals, we took the largest IoU with
+any predicted frying span in the same video, counting a miss as zero. Mean
+best IoU fell from **0.518 to 0.114** when we required an overlapping egg
+detection. This metric allows the same prediction to match multiple intervals.
+The ordered localization metric above enforces one-to-one matches.
+
+The overlap rule eliminated all three pasta false alarms. The color and
+timing heuristic predicted frying at 3–6.5 s in fettuccine, 7–10 s in
+spaghetti and 10–17.5 s in penne. These intervals include adding ingredients,
+cooking tomatoes and draining pasta. On the sunny-side-up pour clip, the
+visual heuristic found 3–22.5 s while YOLO first detected egg at 23.5 s.
+The gate discarded the entire interval. An ingredient can be easiest to
+recognize after cooking, so strict overlap is a poor default here.
+
+Several model dependencies were installed in separate local Python paths
+under `.venv` for this CPU run. The commands above describe a fresh setup.
+The first OCR attempt at 960 pixels stopped after three clips. The CLIP
+environment also required installing missing tokenizer dependencies before
+the run succeeded.
+
+### Pasta action experiment
+
+We used [CLIP ViT-B/32](https://github.com/openai/CLIP) via the
+[openai-clip package](https://pypi.org/project/openai-clip/) to compare
+each half-second sample with 14 action descriptions and a background prompt.
+The model downloads into `weights/clip`. The prompts in
+`gordon_ramsay/pasta_actions.py` were chosen with knowledge of these clips.
+They cover 30 of 60 labeled actions. We report all 60 to show the effect of
+limited coverage. The task assumes the input is a pasta video.
+
+Take the highest cosine similarity per frame, discard background and merge
+consecutive identical labels. For smoothing, average the scores across the
+current sample and its available immediate neighbors before choosing the
+label. Both methods use identical embeddings. Smoothing uses a future sample,
+so this is an offline comparison. The ten predictions are in
+`runs/experiment/clip/`. A second CPU run reproduced all ten file hashes.
+
+| Pasta clip | Frame segments | Smoothed segments | Ordered matches, frame / smooth | Timed matches, frame / smooth |
+| --- | ---: | ---: | ---: | ---: |
+| Creamy tomato fettuccine | 10 | 7 | 3 / 2 | 1 / 0 |
+| Gigi Hadid pasta | 11 | 7 | 0 / 1 | 0 / 0 |
+| Bolognese | 46 | 31 | 5 / 5 | 3 / 2 |
+| Garlic basil spaghetti | 19 | 10 | 3 / 4 | 0 / 0 |
+| White sauce penne | 27 | 15 | 7 / 5 | 4 / 2 |
+| Total | 113 | 70 | 18 / 17 | 8 / 4 |
+
+Smoothing raised ordered precision from 15.9% to 24.3% and ordered F1 from
+20.8% to 26.2%. Ordered recall fell from 30.0% to 28.3%. Only 58 reference
+steps have positive duration. Timed matches fell from 8 to 4. Short cuts and
+approximate annotations make a half-second boundary shift consequential.
+The fettuccine preview at 0–3 seconds was misread as mixing pasta, and
+pouring oil at 3–4 seconds was misread as adding dairy. A fixed set of
+prompts can force an unsupported choice when none fits well.
+
+On pasta alone, speech plus OCR recovered 6/23 ingredient names and zero
+exact ordered action IDs. Adding repeated YOLO detections and smoothed CLIP
+actions (`smooth_fusion`) recovered 7/23 ingredient names, 17/60 ordered
+steps from 71 predictions and 4/58 timed steps. The corresponding
+`frame_fusion` recovered 18 ordered steps from 114 predictions and 8 timed
+steps. Both combinations preserve speech and OCR evidence alongside CLIP.
+The predicted instructions still need review before use as recipes.
+
+### Egg splits and remaining work
 
 The nine added clips have visual references in `examples/`.
 `examples/fried_egg_video_split.json` maps each MP4 to its reference,
@@ -151,12 +505,9 @@ sunny-side-up demonstration, an over-medium flip, and a plated-only negative
 control. The challenge clips cover multiple demonstrations and clips that end
 before the frying endpoint is visible.
 
-The immediate priority is detecting when frying starts and stops. The current color heuristic can mistake intro footage and a plated egg for active frying.
-
-1. **Eric and Matthew** should review the new visual references and add explicitly stated measurements where available.
-2. **Matthew** should build a detector that uses several seconds of video at a time. Compare it with the color baseline on the held-out clips. Track false positives and temporal overlap with the annotated frying intervals.
-3. **Eric** should test YOLO weights for egg, oil, and butter, then combine visual ingredient evidence with speech and action evidence. The current ingredient baseline matches speech against a supplied list. Evaluate where OCR and speech miss explicit measurements.
-4. **Matthew** should add model-backed recipe generation and compare it with the deterministic baseline. Preserve explicit quantities, temperatures, and times.
-5. **Eric and Matthew** should grow the validation set toward 15 annotated clips. Run the per-clip evaluator and review recipe clarity and completeness.
+Before making generalization claims, independently review ingredient and
+measurement references, freeze the prompts and test on unseen creators.
+Review whether a cook could follow the output without the video. The scores
+above measure agreement with annotations, not human recipe usability.
 
 Store local videos and annotations under `data/`, checkpoints under `weights/`, and model outputs under `runs/`. Share dataset setup and access instructions alongside the adapters.
