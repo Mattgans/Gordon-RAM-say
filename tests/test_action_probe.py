@@ -1,8 +1,12 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
-from gordon_ramsay.action_probe import IGNORE, frame_labels, probe_probabilities, probe_spans, train_probe
+from gordon_ramsay.action_probe import (
+    IGNORE, frame_labels, probe_probabilities, probe_spans, run_probe_benchmark,
+    temporal_features, train_probe,
+)
 from gordon_ramsay.actions import BACKGROUND, clip_action_spans
 
 
@@ -14,6 +18,29 @@ def _toy(labels, noise=0.05, seed=0):
     rng = np.random.default_rng(seed)
     emb = np.eye(len(IDS))[labels] + noise * rng.standard_normal((len(labels), len(IDS)))
     return (emb / np.linalg.norm(emb, axis=1, keepdims=True)).astype(np.float32)
+
+
+class TemporalFeatureTests(unittest.TestCase):
+    def test_only_held_out_clips_share_a_fit(self):
+        clips = [
+            dict(id=str(i), split=split, embeddings=_toy([2, 2, 2]), timestamps=[0, 0.5, 1],
+                 reference_json={"duration_seconds": 1.5, "events": []})
+            for i, split in enumerate(["test", "development", "challenge"])
+        ]
+        with patch("gordon_ramsay.action_probe.train_probe", wraps=train_probe) as fit:
+            result = run_probe_benchmark(clips, IDS, np.eye(4), motion_lag=1,
+                                         train_splits={"development"}, probe={"epochs": 1})
+        self.assertEqual(fit.call_count, 2)
+        self.assertEqual([c["trained_on"] for c in result["clips"]], [1, 0, 1])
+        self.assertEqual(result["splits"]["held_out"]["probe_only"]["clips"], 2)
+
+    def test_change_is_directional_and_clamped_to_clip(self):
+        x = np.array([[1.], [4.], [2.]])
+        self.assertIs(temporal_features(x, 0), x)
+        np.testing.assert_array_equal(temporal_features(x, 1), [[1, 3], [4, 1], [2, -2]])
+        np.testing.assert_array_equal(temporal_features(x[:1], 4), [[1, 0]])
+        with self.assertRaises(ValueError):
+            temporal_features(x, -1)
 
 
 class FrameLabelTests(unittest.TestCase):

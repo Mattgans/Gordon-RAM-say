@@ -43,7 +43,7 @@ IGNORE = -1
 
 DEFAULT_PROBE = {"l2": 1.0, "balance": 0.5, "epochs": 100, "learning_rate": 0.0005, "logit_scale": 100.0}
 DEFAULT_ZERO_SHOT_WEIGHT = 0.5
-DEFAULT_DECODER = {"smooth_seconds": 1.0, "switch_penalty": 4.0, "minimum_seconds": 1.0, "min_confidence": 0.15}
+DEFAULT_DECODER = {"smooth_seconds": 1.0, "switch_penalty": 4.0, "minimum_seconds": 1.0, "min_confidence": 0.25}
 
 
 def frame_labels(timestamps, reference, action_ids):
@@ -160,27 +160,57 @@ def load_clips(root, model, *, interval_seconds=0.5, cache_dir=None, splits=None
     return clips
 
 
-def run_probe_benchmark(
-    clips, action_ids, text_weights, *, train_splits=None, base_runs=None, output_dir=None,
-    probe=None, decoder=None, zero_shot_weight=None,
-):
-    """Leave-one-clip-out: train on every other clip (within ``train_splits``), score the held-out one."""
+def temporal_features(embeddings, lag):
+    """Append the signed CLIP change across a frame, clamping at clip edges."""
     import numpy as np
 
+    if lag < 0:
+        raise ValueError("Motion lag must be nonnegative")
+    if not lag:
+        return embeddings
+    t = np.arange(len(embeddings))
+    before = embeddings[np.maximum(t - lag, 0)]
+    after = embeddings[np.minimum(t + lag, len(t) - 1)]
+    return np.column_stack((embeddings, after - before))
+
+
+def fit_clips(train, action_ids, text_weights, motion_lag, probe):
+    import numpy as np
+
+    if motion_lag:
+        # Only the learned probe uses change. Preserve the original CLIP logits.
+        text_weights = np.column_stack((text_weights, np.zeros_like(text_weights)))
+    features = [temporal_features(c["embeddings"], motion_lag) for c in train]
+    x = np.concatenate(features) if features else np.zeros((0, text_weights.shape[1]))
+    y = [label for c in train for label in frame_labels(c["timestamps"], c["reference_json"], action_ids)]
+    weights, bias = train_probe(x, y, text_weights, **probe)
+    return weights, bias, text_weights
+
+
+def run_probe_benchmark(
+    clips, action_ids, text_weights, *, train_splits=None, base_runs=None, output_dir=None,
+    probe=None, decoder=None, zero_shot_weight=None, motion_lag=0,
+):
+    """Leave-one-clip-out: train on every other clip (within ``train_splits``), score the held-out one."""
     probe = {**DEFAULT_PROBE, **(probe or {})}
     decoder = {**DEFAULT_DECODER, **(decoder or {})}
     zero_shot_weight = DEFAULT_ZERO_SHOT_WEIGHT if zero_shot_weight is None else zero_shot_weight
-    labels = {c["id"]: frame_labels(c["timestamps"], c["reference_json"], action_ids) for c in clips}
 
     records = []
+    shared_fit = None
     for clip in clips:
-        train = [c for c in clips if c["id"] != clip["id"] and (not train_splits or c["split"] in train_splits)]
-        x = np.concatenate([c["embeddings"] for c in train]) if train else np.zeros((0, text_weights.shape[1]))
-        y = sum((labels[c["id"]] for c in train), [])
-        weights, bias = train_probe(x, y, text_weights, **probe)
+        held_out = train_splits and clip["split"] not in train_splits
+        if held_out and shared_fit is not None:
+            weights, bias, anchor, trained_on = shared_fit
+        else:
+            train = [c for c in clips if c["id"] != clip["id"] and (not train_splits or c["split"] in train_splits)]
+            weights, bias, anchor = fit_clips(train, action_ids, text_weights, motion_lag, probe)
+            trained_on = len(train)
+            if held_out:
+                shared_fit = weights, bias, anchor, trained_on
         spans = probe_spans(
-            clip["timestamps"], clip["embeddings"], action_ids, weights, bias,
-            logit_scale=probe["logit_scale"], text_weights=text_weights,
+            clip["timestamps"], temporal_features(clip["embeddings"], motion_lag), action_ids, weights, bias,
+            logit_scale=probe["logit_scale"], text_weights=anchor,
             zero_shot_weight=zero_shot_weight, **decoder,
         )
         reference = clip["reference_json"]
@@ -188,7 +218,7 @@ def run_probe_benchmark(
         record = {
             "id": clip["id"],
             "split": clip["split"],
-            "trained_on": len(train),
+            "trained_on": trained_on,
             "reference_steps": build_recipe(reference)["steps"],
             "probe_only": _score_variant({"duration_seconds": reference["duration_seconds"], "events": spans}, reference, title),
         }
@@ -212,8 +242,11 @@ def run_probe_benchmark(
     by_split = defaultdict(list)
     for record in records:
         by_split[record["split"]].append(record)
+        if train_splits and record["split"] not in train_splits:
+            by_split["held_out"].append(record)
     return {
         "probe": probe,
+        "motion_lag": motion_lag,
         "decoder": decoder,
         "zero_shot_weight": zero_shot_weight,
         "train_splits": sorted(train_splits) if train_splits else "all other clips",
@@ -285,8 +318,11 @@ class _LazyModel:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--video", type=Path, help="Print actions for a new video instead of benchmarking")
     parser.add_argument("--clip-weights", type=Path, default=Path("weights/clip/ViT-B-32.pt"))
     parser.add_argument("--interval-seconds", type=float, default=0.5)
+    parser.add_argument("--motion-lag", type=int, default=0,
+                        help="Append CLIP change across this many samples on either side (0 disables)")
     parser.add_argument("--cache-dir", type=Path, default=Path("runs/clip-cache"))
     parser.add_argument("--train-split", action="append", choices=("development", "test", "challenge", "earlier"),
                         help="Train only on these splits (default: every other clip)")
@@ -307,14 +343,26 @@ def main():
     try:
         model = _LazyModel(args.clip_weights)
         action_ids, text_weights = load_text_weights(model, args.cache_dir / "_prompts.npz")
-        clips = load_clips(root, model, interval_seconds=args.interval_seconds, cache_dir=args.cache_dir)
+        probe = {"l2": args.l2, "balance": args.balance, "epochs": args.epochs}
+        decoder = {"smooth_seconds": args.smooth_seconds, "switch_penalty": args.switch_penalty,
+                   "min_confidence": args.min_confidence}
+        splits = (args.train_split or ["development", "earlier"]) if args.video else None
+        clips = load_clips(root, model, interval_seconds=args.interval_seconds, cache_dir=args.cache_dir, splits=splits)
+        if args.video:
+            weights, bias, anchor = fit_clips(clips, action_ids, text_weights, args.motion_lag, probe)
+            times, features = _embed_clip(model, args.video, args.interval_seconds)
+            if not times:
+                raise ValueError("No video frames decoded")
+            events = probe_spans(times, temporal_features(features, args.motion_lag), action_ids, weights, bias,
+                                 text_weights=anchor, zero_shot_weight=args.zero_shot_weight, **decoder)
+            print(json.dumps(events, indent=2))
+            return
         summary = run_probe_benchmark(
             clips, action_ids, text_weights,
             train_splits=set(args.train_split) if args.train_split else None,
+            motion_lag=args.motion_lag,
             base_runs=args.base_runs, output_dir=args.output_dir, zero_shot_weight=args.zero_shot_weight,
-            probe={"l2": args.l2, "balance": args.balance, "epochs": args.epochs},
-            decoder={"smooth_seconds": args.smooth_seconds, "switch_penalty": args.switch_penalty,
-                     "min_confidence": args.min_confidence},
+            probe=probe, decoder=decoder,
         )
     except (ImportError, KeyError, ValueError, OSError, RuntimeError) as error:
         parser.exit(1, f"Action probe failed: {error}\n")

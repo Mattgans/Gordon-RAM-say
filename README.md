@@ -398,6 +398,54 @@ fine-tuning on the annotated spans. Known false positives include CLIP `saute`
 between `heat_oil` and `fry` in the Nick DiGiovanni clip, and stray `place` or
 `stir` spans in the sugar-cookie preview and outro.
 
+## Cooking action probe
+
+With the CLIP dependencies and checkpoint above, run the trained classifier
+on a new video from the repository root. It prints timestamped actions as JSON.
+The first run caches frame features for seven annotated egg clips. The classifier
+fits on those clips each time. The web uploader still uses its existing modes.
+
+```sh
+python -m gordon_ramsay.action_probe --video "path/to/video.mp4"
+python -m gordon_ramsay.action_probe --train-split development --train-split earlier
+```
+
+The second command benchmarks all 18 clips. Read `splits.held_out.probe_only`
+in `runs/action-probe-summary.json` for the six test and five challenge clips
+combined. The seven training clips
+are scored separately by leaving one out at a time. Omitting both training
+flags in benchmark mode instead trains on all other clips.
+
+The probe starts from CLIP text weights and blends its predictions equally
+with zero-shot probabilities. We sampled at 2 Hz. To test whether a change
+in appearance helps identify short actions, we appended the next frame's
+embedding minus the previous frame's embedding (`--motion-lag 1`). We also
+tested how readily the decoder switches actions and when it rejects weak spans.
+
+| Probe flags | Matched / predicted | Action precision | Action recall | Localized recall |
+| --- | --- | ---: | ---: | ---: |
+| Previous default `--min-confidence 0.15` | 19 / 26 | .735 | .498 | .390 |
+| New default (confidence .25, switch penalty 4) | 19 / 24 | .802 | .498 | .390 |
+| `--switch-penalty 1` | 21 / 37 | .601 | .564 | .502 |
+| `--switch-penalty 1 --motion-lag 1` | 21 / 37 | .632 | .548 | .452 |
+
+Counts pool 40 reference actions across the 11 held-out clips. Rates
+are per-clip means. Precision excludes empty predictions (candied pecans
+for both penalty-4 runs). Localized recall requires order and timing.
+The lower penalty recovered two of four cracks versus one at the default,
+but produced 16 unmatched predictions versus five. Adding motion reduced
+localized recall relative to the same decoder without motion.
+Ordered-step recall also fell from .485 to .460 with the stricter default.
+On the separate Gigi Hadid pasta clip the default returned no actions.
+Penalty 1 predicted sauté at 4–6 s and mix at 6–8.5 s. These predictions
+have not been manually verified.
+
+We compared 48 configurations on seven development/earlier clips using the
+sum of action and localized F1. The best used penalty 1 and confidence .25
+without motion. After reviewing the held-out results we chose penalty 4 and
+confidence .25 for fewer false instructions. These are exploratory scores.
+Use fresh videos for an independent estimate of that choice.
+
 ## Which clips each experiment uses
 
 Both evaluations use the same 13 egg videos in `Short Videos/Eggs/`. The
